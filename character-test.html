@@ -18,7 +18,7 @@ h2{font-size:15px;margin:0 0 12px;color:#eaf7f1}.group{padding:0 0 15px;margin-b
 .buttons{display:flex;flex-wrap:wrap;gap:7px}
 button{appearance:none;border:1px solid #314757;background:#1a2a36;color:#eaf4f6;border-radius:10px;padding:9px 11px;font:600 12px system-ui;cursor:pointer;transition:.18s}
 button:hover{border-color:#80e8c3;background:#203b3b}button.active{background:#b7f4dc;color:#092018;border-color:#b7f4dc}
-.note{font-size:12px;color:var(--muted);margin:9px 0 0}.status{color:var(--mint);font-weight:700;font-size:12px;margin-top:10px}
+.note{font-size:12px;color:var(--muted);margin:9px 0 0}.editlabel{display:flex;align-items:center;justify-content:space-between;color:#d6e6e1;font-size:12px;margin:10px 0 5px}.editlabel input[type=color]{width:42px;height:27px;border:0;background:transparent;padding:0}.status{color:var(--mint);font-weight:700;font-size:12px;margin-top:10px}
 @media(max-width:760px){main{grid-template-columns:1fr}.stage{min-height: min(72vh,620px)}.panel{order:2}}
 </style>
 </head>
@@ -36,6 +36,15 @@ button:hover{border-color:#80e8c3;background:#203b3b}button.active{background:#b
  <div class="group"><h2>Blip</h2><div class="buttons" id="blip">
   <button data-blip="normal" class="active">Normal</button><button data-blip="alert">Alert</button><button data-blip="angry">Angry</button>
  </div></div>
+ <div class="group"><h2>Character editor · Kip</h2>
+  <label class="editlabel">Height <output id="heightOut">100%</output></label><input id="height" type="range" min="85" max="120" value="100" style="width:100%;accent-color:#80e8c3">
+  <label class="editlabel">Top / hoodie <input id="topColor" type="color" value="#d8a928"></label>
+  <label class="editlabel">Skin <input id="skinColor" type="color" value="#e9b68d"></label>
+  <label class="editlabel">Hair <input id="hairColor" type="color" value="#72dcb5"></label>
+  <label class="editlabel">Shoes <input id="shoeColor" type="color" value="#e9ece9"></label>
+  <div class="buttons"><button id="saveConfig">Save character settings</button><button id="resetConfig">Reset edits</button></div>
+  <p class="note">Changes update the preview immediately. Save exports a small settings file you can share here so I can apply the exact choices to the project source.</p>
+ </div>
  <div class="group"><h2>Camera</h2><div class="buttons"><button id="reset">Reset view</button><button id="spin">Auto orbit: off</button></div><p class="note">This is a first-pass procedural model. We'll refine proportions and details after reviewing it on your phone.</p></div>
  <div class="status" id="status">Prototype ready</div>
 </aside>
@@ -71,7 +80,12 @@ box(headPivot,1.08,1.05,.88,skin,0,.35,0);
 const hair= new THREE.Group();headPivot.add(hair);
 box(hair,1.12,.26,.94,mint,0,.91,-.015);
 box(hair,.28,.45,.3,mint,0,1.18,.12);
-for(let i=0;i<5;i++){const spike= new THREE.Mesh(new THREE.ConeGeometry(.16,.55,4),mint);spike.position.set(-.43+i*.21,1.22+(i%2)*.08,-.02);spike.rotation.z=(i-2)*-.16;spike.castShadow=true;hair.add(spike)}
+// Smooth, rounded Roblox-inspired hair: cap, side locks and a soft front fringe.
+sphere(hair,.57,mint,0,.91,-.015,[1,.42,.88]);
+sphere(hair,.31,mint,-.37,.82,.24,[.8,.62,.72]);
+sphere(hair,.31,mint,.37,.82,.24,[.8,.62,.72]);
+sphere(hair,.38,mint,0,.82,.34,[1,.55,.55]);
+sphere(hair,.2,mintLight,-.18,.91,.38,[.9,.35,.45]);
 // Face elements face toward +Z
 const eyes=new THREE.Group();headPivot.add(eyes);
 for(const x of [-.25,.25]){sphere(eyes,.085,white,x,.43,.455,[1,.9,.5]);sphere(eyes,.043,black,x,.43,.505,[1,1,.5]);}
@@ -105,12 +119,22 @@ document.querySelectorAll('[data-move]').forEach(b=>b.onclick=()=>{move=b.datase
 document.querySelectorAll('[data-blip]').forEach(b=>b.onclick=()=>{blipMood=b.dataset.blip;orb.material.color.set(blipMood==='angry'?0xf05262:blipMood==='alert'?0xffbd55:0x36d8e5);blush1.visible=blush2.visible=blipMood==='angry';blipMouth.scale.set(.8,blipMood==='angry'?.65:.25,.3);document.querySelectorAll('[data-blip]').forEach(x=>x.classList.toggle('active',x===b));document.querySelector('#status').textContent='Blip: '+blipMood});
 document.querySelector('#reset').onclick=()=>{camera.position.set(5.2,4.1,8.8);controls.target.set(0,2.15,0);controls.update()};
 document.querySelector('#spin').onclick=e=>{auto=!auto;e.target.textContent='Auto orbit: '+(auto?'on':'off')};
-const clock=new THREE.Clock();
+
+// Simple live character editor. Values are also exported as JSON for source updates.
+const defaults={height:100,top:"#d8a928",skin:"#e9b68d",hair:"#72dcb5",shoe:"#e9ece9"};
+function applyEditor(v){kip.scale.y=v.height/100;hood.color.set(v.top);skin.color.set(v.skin);mint.color.set(v.hair);mintLight.color.set(v.hair);shoe.color.set(v.shoe);document.querySelector('#heightOut').textContent=v.height+'%';}
+function editorValues(){return {height:Number(document.querySelector('#height').value),top:document.querySelector('#topColor').value,skin:document.querySelector('#skinColor').value,hair:document.querySelector('#hairColor').value,shoe:document.querySelector('#shoeColor').value};}
+function refreshEditor(){applyEditor(editorValues());}
+['height','topColor','skinColor','hairColor','shoeColor'].forEach(id=>document.querySelector('#'+id).addEventListener('input',refreshEditor));
+document.querySelector('#saveConfig').onclick=()=>{const config={character:"Kip",...editorValues()};const blob=new Blob([JSON.stringify(config,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='kip-character-settings.json';a.click();URL.revokeObjectURL(url);document.querySelector('#status').textContent='Settings exported — share the JSON with me to apply them to the source.'};
+document.querySelector('#resetConfig').onclick=()=>{document.querySelector('#height').value=defaults.height;document.querySelector('#topColor').value=defaults.top;document.querySelector('#skinColor').value=defaults.skin;document.querySelector('#hairColor').value=defaults.hair;document.querySelector('#shoeColor').value=defaults.shoe;refreshEditor();};
+refreshEditor();
+\nconst clock=new THREE.Clock();
 function resize(){const w=host.clientWidth,h=host.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)}
 new ResizeObserver(resize).observe(host);resize();
 function animate(){requestAnimationFrame(animate);const t=clock.getElapsedTime();const dt=clock.getDelta();controls.update();torso.position.y=2.45+Math.sin(t*2.3)*.035;headPivot.rotation.y=move==='look'?Math.sin(t*1.4)*.42:Math.sin(t*.7)*.035;headPivot.rotation.z=face==='panic'?Math.sin(t*9)*.035:Math.sin(t*1.3)*.012;
 if(move==='walk'){kip.position.z=Math.sin(t*3)*.16;legs[0].rotation.x=Math.sin(t*7)*.55;legs[1].rotation.x=-Math.sin(t*7)*.55;arms[0].rotation.x=-Math.sin(t*7)*.5;arms[1].rotation.x=Math.sin(t*7)*.5}else{kip.position.z=0;legs.forEach(l=>l.rotation.x=THREE.MathUtils.damp(l.rotation.x,0,8,dt));arms.forEach(a=>{a.rotation.x=THREE.MathUtils.damp(a.rotation.x,0,8,dt);a.rotation.z=THREE.MathUtils.damp(a.rotation.z,0,8,dt)})}
-if(move==='wave'){arms[1].rotation.z=-.85+Math.sin(t*8)*.18;arms[1].rotation.x=-.3}else if(move==='look'){arms[0].rotation.z=.08}
+if(move==='wave'){arms[1].rotation.z=.82+Math.sin(t*8)*.12;arms[1].rotation.x=-.18;arms[0].rotation.z=.06}else if(move==='look'){arms[0].rotation.z=.08}
 blip.position.y=3.05+Math.sin(t*2.2)*.16;blip.position.x=1.55+Math.sin(t*.8)*.08;blip.rotation.y=Math.sin(t*1.3)*.16;if(auto){const a=t*.18;camera.position.x=Math.sin(a)*9;camera.position.z=Math.cos(a)*9;camera.position.y=4}
 renderer.render(scene,camera)}
 animate();
