@@ -42,7 +42,6 @@ button:hover{border-color:#80e8c3;background:#203b3b}button.active{background:#b
 </main>
 <script type="module">
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
-import { RoundedBoxGeometry } from "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/geometries/RoundedBoxGeometry.js";
 
 const host=document.querySelector('#view');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x101d27);scene.fog=new THREE.Fog(0x101d27,12,26);
@@ -80,7 +79,17 @@ for(const x of [-.18,.18]){
 box(torso,1.04,.045,.035,mat(0xf0c84b),0,-.53,.325);
 const neck=box(torso,.32,.22,.3,skin,0,.65,0);
 const headPivot=new THREE.Group();headPivot.position.set(0,.78,0);torso.add(headPivot);
-const headMesh=new THREE.Mesh(new RoundedBoxGeometry(1.08,1.05,.88,5,.13),skin);
+// Rounded rectangular head built with Three.js core geometry (no extra imports).
+const headShape=new THREE.Shape();
+const hw=.54,hh=.525,hr=.13;
+headShape.moveTo(-hw+hr,-hh);
+headShape.lineTo(hw-hr,-hh);headShape.quadraticCurveTo(hw,-hh,hw,-hh+hr);
+headShape.lineTo(hw,hh-hr);headShape.quadraticCurveTo(hw,hh,hw-hr,hh);
+headShape.lineTo(-hw+hr,hh);headShape.quadraticCurveTo(-hw,hh,-hw,hh-hr);
+headShape.lineTo(-hw,-hh+hr);headShape.quadraticCurveTo(-hw,-hh,-hw+hr,-hh);
+const headGeometry=new THREE.ExtrudeGeometry(headShape,{depth:.82,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:.025,bevelThickness:.025,curveSegments:8});
+headGeometry.translate(0,0,-.41);
+const headMesh=new THREE.Mesh(headGeometry,skin);
 headMesh.position.set(0,.35,0);headMesh.castShadow=true;headMesh.receiveShadow=true;headPivot.add(headMesh);
 const hair= new THREE.Group();headPivot.add(hair);
 // Full, rounded afro with a smooth, sharply defined front hairline.
