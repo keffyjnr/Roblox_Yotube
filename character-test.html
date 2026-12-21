@@ -23,7 +23,7 @@ button:hover{border-color:#80e8c3;background:#203b3b}button.active{background:#b
 </style>
 </head>
 <body>
-<header><h1>Kip & Blip <span style="color:#80e8c3">/ 3D Character Lab</span></h1><p>First character prototype · Three.js · expressions and movement test</p></header>
+<header><h1>Kip & Blip <span style="color:#80e8c3">/ 3D Character Lab</span></h1><p>Character model v2 · Detailed Roblox-inspired design</p></header>
 <main>
 <section class="stage"><div id="view"></div><div class="stage-tag">Live 3D preview</div><div class="hint">Drag to orbit · Pinch or scroll to zoom</div></section>
 <aside class="panel">
@@ -69,37 +69,65 @@ function cylinder(parent,r1,r2,h,material,x,y,z){const m=new THREE.Mesh(new THRE
 const kip=new THREE.Group();scene.add(kip);kip.position.x=-.85;
 const torso=new THREE.Group();torso.position.y=2.45;kip.add(torso);
 box(torso,1.12,1.12,.62,hood,0,0,0);
-box(torso,.72,.12,.035,hoodDark,0,-.12,.33);
-box(torso,.1,.48,.045,hoodDark,-.2,-.32,.34);box(torso,.1,.48,.045,hoodDark,.2,-.32,.34);
+// Hoodie pocket, seams, drawstrings and soft cuff accents.
+box(torso,.66,.27,.045,hoodDark,0,-.29,.337);
+box(torso,.59,.035,.025,mat(0xf0c84b),0,-.16,.37);
+for(const x of [-.18,.18]){
+  cylinder(torso,.018,.018,.31,mat(0xf5dfa0),x,.28,.345);
+  sphere(torso,.035,mat(0xf5dfa0),x,.105,.345,[1,1,.7]);
+}
+box(torso,1.04,.045,.035,mat(0xf0c84b),0,-.53,.325);
 const neck=box(torso,.32,.22,.3,skin,0,.65,0);
 const headPivot=new THREE.Group();headPivot.position.set(0,.78,0);torso.add(headPivot);
 box(headPivot,1.08,1.05,.88,skin,0,.35,0);
 const hair= new THREE.Group();headPivot.add(hair);
-box(hair,1.12,.26,.94,mint,0,.91,-.015);
-box(hair,.28,.45,.3,mint,0,1.18,.12);
-// Smooth, rounded Roblox-inspired hair: cap, side locks and a soft front fringe.
-sphere(hair,.57,mint,0,.91,-.015,[1,.42,.88]);
-sphere(hair,.31,mint,-.37,.82,.24,[.8,.62,.72]);
-sphere(hair,.31,mint,.37,.82,.24,[.8,.62,.72]);
-sphere(hair,.38,mint,0,.82,.34,[1,.55,.55]);
-sphere(hair,.2,mintLight,-.18,.91,.38,[.9,.35,.45]);
+// Smooth rounded hair cap with a soft fringe and rounded side locks.
+sphere(hair,.58,mint,0,.88,-.015,[1.02,.52,.88]);
+sphere(hair,.32,mint,-.39,.78,.19,[.78,.78,.82]);
+sphere(hair,.32,mint,.39,.78,.19,[.78,.78,.82]);
+sphere(hair,.39,mint,0,.76,.34,[1.02,.58,.64]);
+sphere(hair,.22,mintLight,-.2,.96,.32,[.95,.3,.42]);
 // Face elements face toward +Z
 const eyes=new THREE.Group();headPivot.add(eyes);
 for(const x of [-.25,.25]){sphere(eyes,.085,white,x,.43,.455,[1,.9,.5]);sphere(eyes,.043,black,x,.43,.505,[1,1,.5]);}
 const brows=new THREE.Group();headPivot.add(brows);
 const browL=box(brows,.25,.055,.06,black,-.25,.61,.48),browR=box(brows,.25,.055,.06,black,.25,.61,.48);
 const glasses=new THREE.Group();headPivot.add(glasses);
-for(const x of [-.25,.25]){const frame=box(glasses,.42,.32,.075,black,x,.43,.53);const lens=box(glasses,.32,.23,.018,mat(0x26323a,.25),x,.43,.575);lens.material.transparent=true;lens.material.opacity=.38}
-box(glasses,.13,.055,.07,black,0,.44,.54);
+const frameMat=mat(0x111820,.28,.12),lensMat=new THREE.MeshStandardMaterial({color:0x9bc6d0,roughness:.18,metalness:.12,transparent:true,opacity:.16});
+for(const x of [-.25,.25]){
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(.205,.035,10,32),frameMat);
+  ring.position.set(x,.43,.535);glasses.add(ring);
+  const lens=new THREE.Mesh(new THREE.CircleGeometry(.174,32),lensMat);
+  lens.position.set(x,.43,.53);glasses.add(lens);
+}
+const bridge=new THREE.Mesh(new THREE.TorusGeometry(.075,.026,8,20,Math.PI),frameMat);
+bridge.position.set(0,.43,.54);bridge.rotation.z=Math.PI;glasses.add(bridge);
 const mouthGroup=new THREE.Group();headPivot.add(mouthGroup);
 const mouthMat=mat(0x49251f);const tongueMat=mat(0xe87879);
 function mouthShape(type){while(mouthGroup.children.length)mouthGroup.remove(mouthGroup.children[0]);let m;if(type==='smile'){m=sphere(mouthGroup,.14,mouthMat,0,.12,.48,[1,.35,.25])}else if(type==='open'){m=sphere(mouthGroup,.105,mouthMat,0,.12,.49,[.7,1.15,.25]);sphere(mouthGroup,.055,tongueMat,0,.055,.51,[.8,.4,.2])}else if(type==='o'){m=sphere(mouthGroup,.09,mouthMat,0,.12,.49,[.65,1,.25])}else if(type==='frown'){m=box(mouthGroup,.22,.035,.035,mouthMat,0,.08,.49);m.rotation.z=Math.PI}else{m=box(mouthGroup,.2,.035,.035,mouthMat,0,.1,.49)}}
 mouthShape('flat');
 // glasses remain as dark frames with visible lenses
 const arms=[];
-for(const side of [-1,1]){const arm=new THREE.Group();arm.position.set(side*.64,.25,0);torso.add(arm);box(arm,.25,.68,.25,hood,0,-.32,0);sphere(arm,.15,skin,0,-.7,.02);arms.push(arm)}
+for(const side of [-1,1]){
+  const arm=new THREE.Group();arm.position.set(side*.64,.3,0);torso.add(arm);
+  box(arm,.29,.39,.3,hood,0,-.2,0);
+  box(arm,.3,.08,.31,mat(0xf0c84b),0,-.38,0);
+  const elbow=new THREE.Group();elbow.position.set(0,-.4,0);arm.add(elbow);
+  box(elbow,.27,.37,.28,hood,0,-.18,0);
+  box(elbow,.29,.07,.3,hoodDark,0,-.36,0);
+  box(elbow,.24,.22,.25,skin,0,-.49,.015);
+  arms.push(arm);
+}
 const legs=[];
-for(const side of [-1,1]){const leg=new THREE.Group();leg.position.set(side*.3,1.9,0);kip.add(leg);box(leg,.42,.72,.43,navy,0,-.36,0);const sock=box(leg,.25,.22,.27,side<0?orange:purple,0,-.79,.015);box(leg,.52,.22,.72,shoe,0,-.91,.12);legs.push(leg)}
+for(const side of [-1,1]){
+  const leg=new THREE.Group();leg.position.set(side*.3,1.9,0);kip.add(leg);
+  box(leg,.43,.68,.44,navy,0,-.34,0);
+  box(leg,.45,.075,.46,mat(0x34496d),0,-.68,0);
+  box(leg,.27,.2,.29,side<0?orange:purple,0,-.79,.02);
+  box(leg,.53,.22,.72,shoe,0,-.91,.12);
+  box(leg,.43,.045,.48,mat(0xffffff),0,-.79,.32);
+  legs.push(leg);
+}
 // Small hoodie hood behind the head
 const hoodBack=sphere(torso,.43,hood,0,.65,-.28,[1,1,.65]);hoodBack.renderOrder=-1;
 // Blip: floating cyan orb with face
