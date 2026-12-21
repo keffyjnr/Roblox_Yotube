@@ -1,1 +1,75 @@
-
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b5d3b">
+<title>Studio Desk · Kip & Blip</title>
+<style>
+:root{--green:#0b5d3b;--deep:#063b26;--mint:#dff5e9;--yellow:#f5c518;--ink:#17221c;--muted:#718078;--paper:#f5f8f5;--line:#e1e9e3}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.5 Inter,Manrope,system-ui,sans-serif}
+.top{background:linear-gradient(120deg,#063b26,#0b5d3b);color:white;padding:18px max(20px,calc((100% - 1120px)/2));display:flex;justify-content:space-between;align-items:center;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:850;letter-spacing:-.3px}.logo{height:38px;width:38px;border-radius:13px;background:#ffffff1c;border:1px solid #ffffff45;display:grid;place-items:center;font-size:19px}
+.top small{color:#d0e7d8}.wrap{max-width:1120px;margin:auto;padding:26px 18px 50px}
+.welcome{display:flex;align-items:flex-end;justify-content:space-between;gap:15px;margin:5px 0 24px}.welcome h1{font-size:clamp(26px,5vw,38px);line-height:1.12;letter-spacing:-1.4px;margin:0 0 7px}.welcome p{color:var(--muted);margin:0}.date{font-size:12px;color:var(--muted);background:white;border:1px solid var(--line);padding:9px 12px;border-radius:12px}
+.section-head{display:flex;justify-content:space-between;align-items:center;margin:28px 0 13px}.section-head h2{font-size:17px;margin:0;letter-spacing:-.3px}.section-head span{font-size:12px;color:var(--muted)}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.tile{display:block;text-decoration:none;color:inherit;background:white;border:1px solid var(--line);border-radius:18px;padding:17px;min-height:145px;transition:.18s;box-shadow:0 5px 16px #163c2410}
+.tile:hover{transform:translateY(-2px);border-color:#a8cdb8;box-shadow:0 12px 24px #163c2415}.tile-top{display:flex;justify-content:space-between;align-items:center}.tile-icon{width:42px;height:42px;border-radius:14px;background:#e9f5ed;color:var(--green);display:grid;place-items:center;font-size:21px}.arrow{color:#9aa79f;font-size:18px}.tile h3{margin:13px 0 3px;font-size:15px}.tile p{margin:0;color:var(--muted);font-size:12px;max-width:290px}
+.characters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.character{background:white;border:1px solid var(--line);border-radius:18px;overflow:hidden}.char-art{height:145px;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#d9f3e5,#edf5ef 65%);position:relative}
+.kip{position:relative;width:76px;height:112px}.khead{position:absolute;width:58px;height:48px;left:9px;top:7px;background:#e9b68d;border-radius:7px;border:3px solid #1d2b26}.khair{position:absolute;top:0;left:7px;width:62px;height:23px;background:#72dcb5;border-radius:14px 14px 7px 7px;z-index:2}.kglasses{position:absolute;left:13px;top:21px;width:50px;height:17px;border:4px solid #17221c;border-radius:6px;z-index:3}.kbody{position:absolute;left:5px;top:56px;width:66px;height:42px;background:#d8a928;border:3px solid #1d2b26;border-radius:5px}.klegs{position:absolute;left:13px;top:96px;width:50px;height:16px;background:linear-gradient(90deg,#f08b3d 0 45%,#8257c7 45%);border:2px solid #1d2b26;border-radius:3px}
+.char-info{padding:14px}.char-info h3{margin:0 0 3px;font-size:15px}.char-info p{margin:0 0 12px;color:var(--muted);font-size:12px}.action{display:inline-block;text-decoration:none;background:var(--green);color:white;font-weight:750;font-size:12px;padding:9px 13px;border-radius:10px}.action:hover{background:var(--deep)}
+.episodes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.episode{background:white;border:1px dashed #cbd8ce;border-radius:15px;padding:15px}.episode b{display:block;margin-bottom:4px}.episode span{font-size:11px;color:var(--muted)}
+.notice{margin-top:22px;padding:14px 16px;border-radius:14px;background:#fff9df;border:1px solid #f1e4a7;color:#66541a;font-size:12px}
+footer{max-width:1120px;margin:auto;padding:0 18px 25px;color:#8a968e;font-size:11px}
+@media(max-width:760px){.tiles,.characters,.episodes{grid-template-columns:repeat(2,minmax(0,1fr))}.welcome{align-items:flex-start;flex-direction:column}.top{padding:14px 18px}}
+@media(max-width:430px){.tiles,.characters,.episodes{grid-template-columns:1fr}.tile{min-height:125px}.char-art{height:130px}}
+</style>
+</head>
+<body>
+<div class="top"><div class="brand"><div class="logo">✦</div><div>STUDIO DESK<br><small>Kip & Blip · Animation workspace</small></div></div><small>PROJECT WORKSPACE</small></div>
+<main class="wrap">
+<section class="welcome"><div><h1>Welcome back, Keffy 👋</h1><p>Your little animation studio is ready. Pick up where you left off.</p></div><div class="date">PROJECT · KIP & BLIP</div></section>
+<div class="section-head"><h2>Your workspace</h2><span>Project tools and libraries</span></div>
+<section class="tiles">
+<a class="tile" href="#characters"><div class="tile-top"><div class="tile-icon">🧍</div><span class="arrow">↗</span></div><h3>Characters</h3><p>Preview characters, test movement and adjust their appearance.</p></a>
+<a class="tile" href="#audio"><div class="tile-top"><div class="tile-icon">🎙️</div><span class="arrow">↗</span></div><h3>Audio library</h3><p>Narration, character voices, sound effects and recordings.</p></a>
+<a class="tile" href="#assets"><div class="tile-top"><div class="tile-icon">🖼️</div><span class="arrow">↗</span></div><h3>Assets & references</h3><p>Keep pictures, visual references, textures and props.</p></a>
+<a class="tile" href="#videos"><div class="tile-top"><div class="tile-icon">🎬</div><span class="arrow">↗</span></div><h3>Videos & episodes</h3><p>Episode drafts, finished videos and production status.</p></a>
+<a class="tile" href="#scenes"><div class="tile-top"><div class="tile-icon">🌆</div><span class="arrow">↗</span></div><h3>Scenes</h3><p>Locations, backgrounds, camera setups and reusable sets.</p></a>
+<a class="tile" href="#scripts"><div class="tile-top"><div class="tile-icon">📝</div><span class="arrow">↗</span></div><h3>Story scripts</h3><p>Episode writing, dialogue, narration and shot notes.</p></a>
+</section>
+<div class="section-head" id="characters"><h2>Characters</h2><span>Character roster</span></div>
+<section class="characters">
+<article class="character"><div class="char-art"><div class="kip"><div class="khair"></div><div class="khead"><div class="kglasses"></div></div><div class="kbody"></div><div class="klegs"></div></div></div><div class="char-info"><h3>Kip</h3><p>Main character · Mint hair · Yellow hoodie</p><a class="action" href="character-test.html">Preview Kip ↗</a></div></article>
+<article class="character"><div class="char-art"><div style="width:76px;height:76px;border-radius:50%;background:radial-gradient(circle at 32% 25%,#b8ffff,#39d9e5 55%,#1195a8);box-shadow:inset -9px -10px 18px #08798b55,0 12px 20px #168b9650;position:relative"><span style="position:absolute;left:22px;top:27px;color:#10252b;font-size:19px">• •</span><span style="position:absolute;left:33px;top:43px;color:#10252b;font-size:20px">⌣</span></div></div><div class="char-info"><h3>Blip</h3><p>Floating companion · Cyan orb</p><a class="action" href="character-test.html">Preview with Kip ↗</a></div></article>
+<article class="character"><div class="char-art"><div style="font-size:34px;color:#8ba99a">＋</div></div><div class="char-info"><h3>New character</h3><p>Reserved slot for the next character.</p><span style="font-size:11px;color:#89968e">Not created yet</span></div></article>
+</section>
+<div class="section-head" id="videos"><h2>Videos & episodes</h2><span>Episode board</span></div>
+<section class="episodes">
+<div class="episode"><b>Episode 01</b><span>Not started · Story and production pending</span></div>
+<div class="episode"><b>Episode 02</b><span>Not started · Story and production pending</span></div>
+<div class="episode"><b>Episode 03</b><span>Not started · Story and production pending</span></div>
+</section>
+<div class="section-head" id="audio"><h2>Audio library</h2><span>Coming into the workflow</span></div>
+<section class="tiles">
+<div class="tile"><div class="tile-top"><div class="tile-icon">🗣️</div></div><h3>Narration</h3><p>Kip's first-person voice tracks and episode narration.</p></div>
+<div class="tile"><div class="tile-top"><div class="tile-icon">🎭</div></div><h3>Character voices</h3><p>Blip and future character dialogue recordings.</p></div>
+<div class="tile"><div class="tile-top"><div class="tile-icon">🔊</div></div><h3>Sound effects</h3><p>Ambience, reactions, transitions and reusable effects.</p></div>
+</section>
+<div class="section-head" id="assets"><h2>Assets & references</h2></div>
+<section class="tiles">
+<div class="tile"><div class="tile-top"><div class="tile-icon">📷</div></div><h3>Reference pictures</h3><p>Character looks, outfits, expressions and visual inspiration.</p></div>
+<div class="tile"><div class="tile-top"><div class="tile-icon">🧰</div></div><h3>Props & textures</h3><p>Objects and materials used in scenes.</p></div>
+<div class="tile"><div class="tile-top"><div class="tile-icon">📦</div></div><h3>3D models</h3><p>Reusable models and character files.</p></div>
+</section>
+<div class="section-head" id="scenes"><h2>Scenes & production</h2></div>
+<section class="tiles">
+<div class="tile"><div class="tile-top"><div class="tile-icon">🏙️</div></div><h3>Locations</h3><p>Reusable places and environment designs.</p></div>
+<div class="tile" id="scripts"><div class="tile-top"><div class="tile-icon">📜</div></div><h3>Scripts & shot lists</h3><p>Dialogue, narration, camera and animation notes.</p></div>
+<div class="tile"><div class="tile-top"><div class="tile-icon">⚙️</div></div><h3>Studio settings</h3><p>Project-wide visual and production preferences.</p></div>
+</section>
+<div class="notice"><b>Workspace note:</b> This is the first working dashboard. The character preview is live. Audio uploads, persistent asset storage, episode playback and scene editing will be connected in later stages rather than pretending those libraries are already functional.</div>
+</main>
+<footer>Kip & Blip Studio Desk · Built for the project</footer>
+</body></html>
