@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kip & Blip — 3D Character Lab</title>
+<style>
+:root{color-scheme:dark;--bg:#080d13;--panel:#111b25;--line:#263747;--mint:#80e8c3;--muted:#9db0bf}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 0%,#18303a 0%,#080d13 58%);color:#f3f7f8;font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+header{padding:18px 18px 10px;max-width:1100px;margin:auto}h1{font-size:clamp(22px,4vw,32px);margin:0 0 4px;letter-spacing:-.8px}header p{margin:0;color:var(--muted)}
+main{max-width:1100px;margin:auto;padding:12px 14px 30px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(260px,.8fr);gap:14px}
+.stage{position:relative;overflow:hidden;border:1px solid #29404d;border-radius:20px;background:linear-gradient(#142632,#0c151f);min-height:560px;box-shadow:0 20px 60px #0007}
+#view{position:absolute;inset:0}canvas{display:block;width:100%;height:100%;touch-action:none}
+.stage-tag{position:absolute;top:14px;left:14px;padding:7px 11px;border:1px solid #ffffff25;border-radius:999px;background:#07121acc;color:#c7f6e4;font-size:11px;letter-spacing:1px;text-transform:uppercase;pointer-events:none}
+.hint{position:absolute;bottom:12px;left:0;right:0;text-align:center;color:#c2d0d8a8;font-size:11px;pointer-events:none}
+.panel{border:1px solid var(--line);border-radius:20px;background:linear-gradient(160deg,#14212c,#0e1720);padding:16px;align-self:start}
+h2{font-size:15px;margin:0 0 12px;color:#eaf7f1}.group{padding:0 0 15px;margin-bottom:15px;border-bottom:1px solid #263747}.group:last-child{border:0;margin:0;padding:0}
+.buttons{display:flex;flex-wrap:wrap;gap:7px}
+button{appearance:none;border:1px solid #314757;background:#1a2a36;color:#eaf4f6;border-radius:10px;padding:9px 11px;font:600 12px system-ui;cursor:pointer;transition:.18s}
+button:hover{border-color:#80e8c3;background:#203b3b}button.active{background:#b7f4dc;color:#092018;border-color:#b7f4dc}
+.note{font-size:12px;color:var(--muted);margin:9px 0 0}.status{color:var(--mint);font-weight:700;font-size:12px;margin-top:10px}
+@media(max-width:760px){main{grid-template-columns:1fr}.stage{min-height: min(72vh,620px)}.panel{order:2}}
+</style>
+</head>
+<body>
+<header><h1>Kip & Blip <span style="color:#80e8c3">/ 3D Character Lab</span></h1><p>First character prototype · Three.js · expressions and movement test</p></header>
+<main>
+<section class="stage"><div id="view"></div><div class="stage-tag">Live 3D preview</div><div class="hint">Drag to orbit · Pinch or scroll to zoom</div></section>
+<aside class="panel">
+ <div class="group"><h2>Kip's expression</h2><div class="buttons" id="faces">
+  <button data-face="neutral" class="active">Deadpan</button><button data-face="happy">Happy</button><button data-face="shocked">Shocked</button><button data-face="panic">Panic</button><button data-face="smug">Smug</button><button data-face="sad">Sad</button>
+ </div><p class="note">The mouth uses distinct cartoon shapes rather than phoneme-by-phoneme lip sync.</p></div>
+ <div class="group"><h2>Body animation</h2><div class="buttons" id="moves">
+  <button data-move="idle" class="active">Idle</button><button data-move="walk">Walk</button><button data-move="wave">Wave</button><button data-move="look">Look around</button>
+ </div></div>
+ <div class="group"><h2>Blip</h2><div class="buttons" id="blip">
+  <button data-blip="normal" class="active">Normal</button><button data-blip="alert">Alert</button><button data-blip="angry">Angry</button>
+ </div></div>
+ <div class="group"><h2>Camera</h2><div class="buttons"><button id="reset">Reset view</button><button id="spin">Auto orbit: off</button></div><p class="note">This is a first-pass procedural model. We'll refine proportions and details after reviewing it on your phone.</p></div>
+ <div class="status" id="status">Prototype ready</div>
+</aside>
+</main>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+
+const host=document.querySelector('#view');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x101d27);scene.fog=new THREE.Fog(0x101d27,12,26);
+const camera=new THREE.PerspectiveCamera(34,1,.1,100);camera.position.set(5.2,4.1,8.8);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;host.appendChild(renderer.domElement);
+const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,2.15,0);controls.enableDamping=true;controls.minDistance=5;controls.maxDistance=15;controls.maxPolarAngle=Math.PI*.49;
+scene.add(new THREE.HemisphereLight(0xc8f4ff,0x26313b,2));
+const key=new THREE.DirectionalLight(0xffe4c2,3.1);key.position.set(4,8,5);key.castShadow=true;key.shadow.mapSize.set(1024,1024);scene.add(key);
+const rim=new THREE.DirectionalLight(0x5bd8c4,2.2);rim.position.set(-5,4,-4);scene.add(rim);
+const floor=new THREE.Mesh(new THREE.CircleGeometry(8,64),new THREE.MeshStandardMaterial({color:0x172833,roughness:.9}));floor.rotation.x=-Math.PI/2;floor.position.y=-.04;floor.receiveShadow=true;scene.add(floor);
+const grid=new THREE.GridHelper(16,32,0x34505b,0x20343e);grid.position.y=-.025;scene.add(grid);
+const mat=(color,roughness=.72,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
+const skin=mat(0xe9b68d),hood=mat(0xd8a928),hoodDark=mat(0x9e7415),navy=mat(0x202f50),mint=mat(0x72dcb5),mintLight=mat(0xa0f3d3),black=mat(0x101820,.4),white=mat(0xf5f6ed),shoe=mat(0xe9ece9),orange=mat(0xf08b3d),purple=mat(0x8257c7);
+function box(parent,w,h,d,material,x=0,y=0,z=0,bevel=0){const g=new THREE.BoxGeometry(w,h,d);const m=new THREE.Mesh(g,material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
+function sphere(parent,r,material,x=0,y=0,z=0,scale=[1,1,1]){const m=new THREE.Mesh(new THREE.SphereGeometry(r,24,16),material);m.position.set(x,y,z);m.scale.set(...scale);m.castShadow=true;parent.add(m);return m}
+function cylinder(parent,r1,r2,h,material,x,y,z){const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,12),material);m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m}
+const kip=new THREE.Group();scene.add(kip);kip.position.x=-.85;
+const torso=new THREE.Group();torso.position.y=2.45;kip.add(torso);
+box(torso,1.12,1.12,.62,hood,0,0,0);
+box(torso,.72,.12,.035,hoodDark,0,-.12,.33);
+box(torso,.1,.48,.045,hoodDark,-.2,-.32,.34);box(torso,.1,.48,.045,hoodDark,.2,-.32,.34);
+const neck=box(torso,.32,.22,.3,skin,0,.65,0);
+const headPivot=new THREE.Group();headPivot.position.set(0,.78,0);torso.add(headPivot);
+box(headPivot,1.08,1.05,.88,skin,0,.35,0);
+const hair= new THREE.Group();headPivot.add(hair);
+box(hair,1.12,.26,.94,mint,0,.91,-.015);
+box(hair,.28,.45,.3,mint,0,1.18,.12);
+for(let i=0;i<5;i++){const spike= new THREE.Mesh(new THREE.ConeGeometry(.16,.55,4),mint);spike.position.set(-.43+i*.21,1.22+(i%2)*.08,-.02);spike.rotation.z=(i-2)*-.16;spike.castShadow=true;hair.add(spike)}
+// Face elements face toward +Z
+const eyes=new THREE.Group();headPivot.add(eyes);
+for(const x of [-.25,.25]){sphere(eyes,.085,white,x,.43,.455,[1,.9,.5]);sphere(eyes,.043,black,x,.43,.505,[1,1,.5]);}
+const brows=new THREE.Group();headPivot.add(brows);
+const browL=box(brows,.25,.055,.06,black,-.25,.61,.48),browR=box(brows,.25,.055,.06,black,.25,.61,.48);
+const glasses=new THREE.Group();headPivot.add(glasses);
+for(const x of [-.25,.25]){const frame=box(glasses,.42,.32,.075,black,x,.43,.53);const lens=box(glasses,.32,.23,.018,mat(0x26323a,.25),x,.43,.575);lens.material.transparent=true;lens.material.opacity=.38}
+box(glasses,.13,.055,.07,black,0,.44,.54);
+const mouthGroup=new THREE.Group();headPivot.add(mouthGroup);
+const mouthMat=mat(0x49251f);const tongueMat=mat(0xe87879);
+function mouthShape(type){while(mouthGroup.children.length)mouthGroup.remove(mouthGroup.children[0]);let m;if(type==='smile'){m=sphere(mouthGroup,.14,mouthMat,0,.12,.48,[1,.35,.25])}else if(type==='open'){m=sphere(mouthGroup,.105,mouthMat,0,.12,.49,[.7,1.15,.25]);sphere(mouthGroup,.055,tongueMat,0,.055,.51,[.8,.4,.2])}else if(type==='o'){m=sphere(mouthGroup,.09,mouthMat,0,.12,.49,[.65,1,.25])}else if(type==='frown'){m=box(mouthGroup,.22,.035,.035,mouthMat,0,.08,.49);m.rotation.z=Math.PI}else{m=box(mouthGroup,.2,.035,.035,mouthMat,0,.1,.49)}}
+mouthShape('flat');
+// glasses remain as dark frames with visible lenses
+const arms=[];
+for(const side of [-1,1]){const arm=new THREE.Group();arm.position.set(side*.64,.25,0);torso.add(arm);box(arm,.25,.68,.25,hood,0,-.32,0);sphere(arm,.15,skin,0,-.7,.02);arms.push(arm)}
+const legs=[];
+for(const side of [-1,1]){const leg=new THREE.Group();leg.position.set(side*.3,1.9,0);kip.add(leg);box(leg,.42,.72,.43,navy,0,-.36,0);const sock=box(leg,.25,.22,.27,side<0?orange:purple,0,-.79,.015);box(leg,.52,.22,.72,shoe,0,-.91,.12);legs.push(leg)}
+// Small hoodie hood behind the head
+const hoodBack=sphere(torso,.43,hood,0,.65,-.28,[1,1,.65]);hoodBack.renderOrder=-1;
+// Blip: floating cyan orb with face
+const blip=new THREE.Group();scene.add(blip);blip.position.set(1.55,3.05,0);
+const orbMat=mat(0x36d8e5,.22,.08);const orb=sphere(blip,.58,orbMat,0,0,0);
+sphere(blip,.12,mat(0xffffff,.18),-.2,.25,.48,[1,1,.3]);
+const blipEyes=new THREE.Group();blip.add(blipEyes);for(const x of [-.19,.19])sphere(blipEyes,.065,black,x,.08,.53,[1,1,.35]);
+const blipMouth=sphere(blip,.12,black,0,-.15,.53,[1,.25,.3]);
+const blushMat=mat(0xff6c78);const blush1=sphere(blip,.09,blushMat,-.34,-.12,.45,[1,.45,.2]);const blush2=sphere(blip,.09,blushMat,.34,-.12,.45,[1,.45,.2]);blush1.visible=blush2.visible=false;
+function setFace(face){mouthShape(({neutral:'flat',happy:'smile',shocked:'o',panic:'open',smug:'smile',sad:'frown'})[face]);browL.rotation.z=0;browR.rotation.z=0;browL.position.y=.61;browR.position.y=.61;eyes.scale.set(1,1,1);if(face==='shocked'||face==='panic'){browL.position.y=.68;browR.position.y=.68;eyes.scale.y=1.18}else if(face==='sad'){browL.rotation.z=-.25;browR.rotation.z=.25;browL.position.y=.57;browR.position.y=.57}else if(face==='smug'){browL.rotation.z=.22;browR.rotation.z=-.08}document.querySelectorAll('[data-face]').forEach(b=>b.classList.toggle('active',b.dataset.face===face));document.querySelector('#status').textContent='Kip expression: '+face}
+let move='idle',face='neutral',blipMood='normal',auto=false;
+document.querySelectorAll('[data-face]').forEach(b=>b.onclick=()=>{face=b.dataset.face;setFace(face)});
+document.querySelectorAll('[data-move]').forEach(b=>b.onclick=()=>{move=b.dataset.move;document.querySelectorAll('[data-move]').forEach(x=>x.classList.toggle('active',x===b));document.querySelector('#status').textContent='Movement: '+move});
+document.querySelectorAll('[data-blip]').forEach(b=>b.onclick=()=>{blipMood=b.dataset.blip;orb.material.color.set(blipMood==='angry'?0xf05262:blipMood==='alert'?0xffbd55:0x36d8e5);blush1.visible=blush2.visible=blipMood==='angry';blipMouth.scale.set(.8,blipMood==='angry'?.65:.25,.3);document.querySelectorAll('[data-blip]').forEach(x=>x.classList.toggle('active',x===b));document.querySelector('#status').textContent='Blip: '+blipMood});
+document.querySelector('#reset').onclick=()=>{camera.position.set(5.2,4.1,8.8);controls.target.set(0,2.15,0);controls.update()};
+document.querySelector('#spin').onclick=e=>{auto=!auto;e.target.textContent='Auto orbit: '+(auto?'on':'off')};
+const clock=new THREE.Clock();
+function resize(){const w=host.clientWidth,h=host.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)}
+new ResizeObserver(resize).observe(host);resize();
+function animate(){requestAnimationFrame(animate);const t=clock.getElapsedTime();const dt=clock.getDelta();controls.update();torso.position.y=2.45+Math.sin(t*2.3)*.035;headPivot.rotation.y=move==='look'?Math.sin(t*1.4)*.42:Math.sin(t*.7)*.035;headPivot.rotation.z=face==='panic'?Math.sin(t*9)*.035:Math.sin(t*1.3)*.012;
+if(move==='walk'){kip.position.z=Math.sin(t*3)*.16;legs[0].rotation.x=Math.sin(t*7)*.55;legs[1].rotation.x=-Math.sin(t*7)*.55;arms[0].rotation.x=-Math.sin(t*7)*.5;arms[1].rotation.x=Math.sin(t*7)*.5}else{kip.position.z=0;legs.forEach(l=>l.rotation.x=THREE.MathUtils.damp(l.rotation.x,0,8,dt));arms.forEach(a=>{a.rotation.x=THREE.MathUtils.damp(a.rotation.x,0,8,dt);a.rotation.z=THREE.MathUtils.damp(a.rotation.z,0,8,dt)})}
+if(move==='wave'){arms[1].rotation.z=-.85+Math.sin(t*8)*.18;arms[1].rotation.x=-.3}else if(move==='look'){arms[0].rotation.z=.08}
+blip.position.y=3.05+Math.sin(t*2.2)*.16;blip.position.x=1.55+Math.sin(t*.8)*.08;blip.rotation.y=Math.sin(t*1.3)*.16;if(auto){const a=t*.18;camera.position.x=Math.sin(a)*9;camera.position.z=Math.cos(a)*9;camera.position.y=4}
+renderer.render(scene,camera)}
+animate();
+</script>
+</body>
+</html>
