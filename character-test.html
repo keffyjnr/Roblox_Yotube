@@ -36,15 +36,6 @@ button:hover{border-color:#80e8c3;background:#203b3b}button.active{background:#b
  <div class="group"><h2>Blip</h2><div class="buttons" id="blip">
   <button data-blip="normal" class="active">Normal</button><button data-blip="alert">Alert</button><button data-blip="angry">Angry</button>
  </div></div>
- <div class="group"><h2>Character editor · Kip</h2>
-  <label class="editlabel">Height <output id="heightOut">100%</output></label><input id="height" type="range" min="85" max="120" value="100" style="width:100%;accent-color:#80e8c3">
-  <label class="editlabel">Top / hoodie <input id="topColor" type="color" value="#d8a928"></label>
-  <label class="editlabel">Skin <input id="skinColor" type="color" value="#e9b68d"></label>
-  <label class="editlabel">Hair <input id="hairColor" type="color" value="#72dcb5"></label>
-  <label class="editlabel">Shoes <input id="shoeColor" type="color" value="#e9ece9"></label>
-  <div class="buttons"><button id="saveConfig">Save character settings</button><button id="resetConfig">Reset edits</button></div>
-  <p class="note">Changes update the preview immediately. Save exports a small settings file you can share here so I can apply the exact choices to the project source.</p>
- </div>
  <div class="group"><h2>Camera</h2><div class="buttons"><button id="reset">Reset view</button><button id="spin">Auto orbit: off</button></div><p class="note">This is a first-pass procedural model. We'll refine proportions and details after reviewing it on your phone.</p></div>
  <div class="status" id="status">Prototype ready</div>
 </aside>
@@ -126,16 +117,7 @@ document.querySelectorAll('[data-blip]').forEach(b=>b.onclick=()=>{blipMood=b.da
 document.querySelector('#reset').onclick=()=>{orbitYaw=.53;orbitPitch=1.18;orbitRadius=10.3;placeCamera()};
 document.querySelector('#spin').onclick=e=>{auto=!auto;e.target.textContent='Auto orbit: '+(auto?'on':'off')};
 
-// Simple live character editor. Values are also exported as JSON for source updates.
-const defaults={height:100,top:"#d8a928",skin:"#e9b68d",hair:"#72dcb5",shoe:"#e9ece9"};
-function applyEditor(v){kip.scale.y=v.height/100;hood.color.set(v.top);skin.color.set(v.skin);mint.color.set(v.hair);mintLight.color.set(v.hair);shoe.color.set(v.shoe);document.querySelector('#heightOut').textContent=v.height+'%';}
-function editorValues(){return {height:Number(document.querySelector('#height').value),top:document.querySelector('#topColor').value,skin:document.querySelector('#skinColor').value,hair:document.querySelector('#hairColor').value,shoe:document.querySelector('#shoeColor').value};}
-function refreshEditor(){applyEditor(editorValues());}
-['height','topColor','skinColor','hairColor','shoeColor'].forEach(id=>document.querySelector('#'+id).addEventListener('input',refreshEditor));
-document.querySelector('#saveConfig').onclick=()=>{const config={character:"Kip",...editorValues()};const blob=new Blob([JSON.stringify(config,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='kip-character-settings.json';a.click();URL.revokeObjectURL(url);document.querySelector('#status').textContent='Settings exported — share the JSON with me to apply them to the source.'};
-document.querySelector('#resetConfig').onclick=()=>{document.querySelector('#height').value=defaults.height;document.querySelector('#topColor').value=defaults.top;document.querySelector('#skinColor').value=defaults.skin;document.querySelector('#hairColor').value=defaults.hair;document.querySelector('#shoeColor').value=defaults.shoe;refreshEditor();};
-refreshEditor();
-\nconst clock=new THREE.Clock();
+const clock=new THREE.Clock();
 function resize(){const w=host.clientWidth,h=host.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)}
 new ResizeObserver(resize).observe(host);resize();
 function animate(){requestAnimationFrame(animate);const t=clock.getElapsedTime();const dt=clock.getDelta(); torso.position.y=2.45+Math.sin(t*2.3)*.035;headPivot.rotation.y=move==='look'?Math.sin(t*1.4)*.42:Math.sin(t*.7)*.035;headPivot.rotation.z=face==='panic'?Math.sin(t*9)*.035:Math.sin(t*1.3)*.012;
