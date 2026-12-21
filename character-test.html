@@ -49,16 +49,22 @@ button:hover{border-color:#80e8c3;background:#203b3b}button.active{background:#b
  <div class="status" id="status">Prototype ready</div>
 </aside>
 </main>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
-import * as THREE from "three";
-import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
 
 const host=document.querySelector('#view');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x101d27);scene.fog=new THREE.Fog(0x101d27,12,26);
 const camera=new THREE.PerspectiveCamera(34,1,.1,100);camera.position.set(5.2,4.1,8.8);
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;host.appendChild(renderer.domElement);
-const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,2.15,0);controls.enableDamping=true;controls.minDistance=5;controls.maxDistance=15;controls.maxPolarAngle=Math.PI*.49;
+const target=new THREE.Vector3(0,2.15,0);
+let orbitYaw=.53,orbitPitch=1.18,orbitRadius=10.3,dragging=false,lastX=0,lastY=0;
+function placeCamera(){orbitPitch=Math.max(.35,Math.min(1.48,orbitPitch));orbitRadius=Math.max(5,Math.min(15,orbitRadius));camera.position.set(target.x+Math.sin(orbitYaw)*Math.sin(orbitPitch)*orbitRadius,target.y+Math.cos(orbitPitch)*orbitRadius,target.z+Math.cos(orbitYaw)*Math.sin(orbitPitch)*orbitRadius);camera.lookAt(target)}
+renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});
+renderer.domElement.addEventListener('pointermove',e=>{if(!dragging)return;orbitYaw-=(e.clientX-lastX)*.008;orbitPitch+=(e.clientY-lastY)*.008;lastX=e.clientX;lastY=e.clientY;placeCamera()});
+renderer.domElement.addEventListener('pointerup',()=>dragging=false);
+renderer.domElement.addEventListener('pointercancel',()=>dragging=false);
+renderer.domElement.addEventListener('wheel',e=>{orbitRadius+=e.deltaY*.008;placeCamera()},{passive:true});
+placeCamera();
 scene.add(new THREE.HemisphereLight(0xc8f4ff,0x26313b,2));
 const key=new THREE.DirectionalLight(0xffe4c2,3.1);key.position.set(4,8,5);key.castShadow=true;key.shadow.mapSize.set(1024,1024);scene.add(key);
 const rim=new THREE.DirectionalLight(0x5bd8c4,2.2);rim.position.set(-5,4,-4);scene.add(rim);
@@ -117,7 +123,7 @@ let move='idle',face='neutral',blipMood='normal',auto=false;
 document.querySelectorAll('[data-face]').forEach(b=>b.onclick=()=>{face=b.dataset.face;setFace(face)});
 document.querySelectorAll('[data-move]').forEach(b=>b.onclick=()=>{move=b.dataset.move;document.querySelectorAll('[data-move]').forEach(x=>x.classList.toggle('active',x===b));document.querySelector('#status').textContent='Movement: '+move});
 document.querySelectorAll('[data-blip]').forEach(b=>b.onclick=()=>{blipMood=b.dataset.blip;orb.material.color.set(blipMood==='angry'?0xf05262:blipMood==='alert'?0xffbd55:0x36d8e5);blush1.visible=blush2.visible=blipMood==='angry';blipMouth.scale.set(.8,blipMood==='angry'?.65:.25,.3);document.querySelectorAll('[data-blip]').forEach(x=>x.classList.toggle('active',x===b));document.querySelector('#status').textContent='Blip: '+blipMood});
-document.querySelector('#reset').onclick=()=>{camera.position.set(5.2,4.1,8.8);controls.target.set(0,2.15,0);controls.update()};
+document.querySelector('#reset').onclick=()=>{orbitYaw=.53;orbitPitch=1.18;orbitRadius=10.3;placeCamera()};
 document.querySelector('#spin').onclick=e=>{auto=!auto;e.target.textContent='Auto orbit: '+(auto?'on':'off')};
 
 // Simple live character editor. Values are also exported as JSON for source updates.
@@ -132,10 +138,10 @@ refreshEditor();
 \nconst clock=new THREE.Clock();
 function resize(){const w=host.clientWidth,h=host.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)}
 new ResizeObserver(resize).observe(host);resize();
-function animate(){requestAnimationFrame(animate);const t=clock.getElapsedTime();const dt=clock.getDelta();controls.update();torso.position.y=2.45+Math.sin(t*2.3)*.035;headPivot.rotation.y=move==='look'?Math.sin(t*1.4)*.42:Math.sin(t*.7)*.035;headPivot.rotation.z=face==='panic'?Math.sin(t*9)*.035:Math.sin(t*1.3)*.012;
+function animate(){requestAnimationFrame(animate);const t=clock.getElapsedTime();const dt=clock.getDelta(); torso.position.y=2.45+Math.sin(t*2.3)*.035;headPivot.rotation.y=move==='look'?Math.sin(t*1.4)*.42:Math.sin(t*.7)*.035;headPivot.rotation.z=face==='panic'?Math.sin(t*9)*.035:Math.sin(t*1.3)*.012;
 if(move==='walk'){kip.position.z=Math.sin(t*3)*.16;legs[0].rotation.x=Math.sin(t*7)*.55;legs[1].rotation.x=-Math.sin(t*7)*.55;arms[0].rotation.x=-Math.sin(t*7)*.5;arms[1].rotation.x=Math.sin(t*7)*.5}else{kip.position.z=0;legs.forEach(l=>l.rotation.x=THREE.MathUtils.damp(l.rotation.x,0,8,dt));arms.forEach(a=>{a.rotation.x=THREE.MathUtils.damp(a.rotation.x,0,8,dt);a.rotation.z=THREE.MathUtils.damp(a.rotation.z,0,8,dt)})}
 if(move==='wave'){arms[1].rotation.z=.82+Math.sin(t*8)*.12;arms[1].rotation.x=-.18;arms[0].rotation.z=.06}else if(move==='look'){arms[0].rotation.z=.08}
-blip.position.y=3.05+Math.sin(t*2.2)*.16;blip.position.x=1.55+Math.sin(t*.8)*.08;blip.rotation.y=Math.sin(t*1.3)*.16;if(auto){const a=t*.18;camera.position.x=Math.sin(a)*9;camera.position.z=Math.cos(a)*9;camera.position.y=4}
+blip.position.y=3.05+Math.sin(t*2.2)*.16;blip.position.x=1.55+Math.sin(t*.8)*.08;blip.rotation.y=Math.sin(t*1.3)*.16;if(auto){const a=t*.18;orbitYaw=a;placeCamera()}
 renderer.render(scene,camera)}
 animate();
 </script>
