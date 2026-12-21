@@ -81,12 +81,22 @@ const neck=box(torso,.32,.22,.3,skin,0,.65,0);
 const headPivot=new THREE.Group();headPivot.position.set(0,.78,0);torso.add(headPivot);
 box(headPivot,1.08,1.05,.88,skin,0,.35,0);
 const hair= new THREE.Group();headPivot.add(hair);
-// Smooth rounded hair cap with a soft fringe and rounded side locks.
-sphere(hair,.58,mint,0,.88,-.015,[1.02,.52,.88]);
-sphere(hair,.32,mint,-.39,.78,.19,[.78,.78,.82]);
-sphere(hair,.32,mint,.39,.78,.19,[.78,.78,.82]);
-sphere(hair,.39,mint,0,.76,.34,[1.02,.58,.64]);
-sphere(hair,.22,mintLight,-.2,.96,.32,[.95,.3,.42]);
+// Rounded black afro: one full silhouette with small integrated curl bumps.
+const afroMat=mat(0x17191d,.92);
+sphere(hair,.61,afroMat,0,.91,-.015,[1.08,.78,.98]);
+for(let ring=0;ring<4;ring++){
+  const count=ring===0?10:16;
+  const phi=.28+ring*.31;
+  const radius=.61*Math.sin(phi);
+  const y=.91+.61*Math.cos(phi)*.78;
+  for(let j=0;j<count;j++){
+    const a=(j/count)*Math.PI*2+(ring%2)*.12;
+    const x=Math.cos(a)*radius*1.08;
+    const z=Math.sin(a)*radius*.98;
+    sphere(hair,.105,afroMat,x,y,z,[1,1,1]);
+  }
+}
+sphere(hair,.105,afroMat,0,1.385,0,[1,1,1]);
 // Face elements face toward +Z
 const eyes=new THREE.Group();headPivot.add(eyes);
 for(const x of [-.25,.25]){sphere(eyes,.085,white,x,.43,.455,[1,.9,.5]);sphere(eyes,.043,black,x,.43,.505,[1,1,.5]);}
@@ -130,18 +140,45 @@ for(const side of [-1,1]){
 }
 // Small hoodie hood behind the head
 const hoodBack=sphere(torso,.43,hood,0,.65,-.28,[1,1,.65]);hoodBack.renderOrder=-1;
-// Blip: floating cyan orb with face
+// Blip: a hovering compact droid with a rounded cyan shell and illuminated face.
 const blip=new THREE.Group();scene.add(blip);blip.position.set(1.55,3.05,0);
-const orbMat=mat(0x36d8e5,.22,.08);const orb=sphere(blip,.58,orbMat,0,0,0);
-sphere(blip,.12,mat(0xffffff,.18),-.2,.25,.48,[1,1,.3]);
-const blipEyes=new THREE.Group();blip.add(blipEyes);for(const x of [-.19,.19])sphere(blipEyes,.065,black,x,.08,.53,[1,1,.35]);
-const blipMouth=sphere(blip,.12,black,0,-.15,.53,[1,.25,.3]);
-const blushMat=mat(0xff6c78);const blush1=sphere(blip,.09,blushMat,-.34,-.12,.45,[1,.45,.2]);const blush2=sphere(blip,.09,blushMat,.34,-.12,.45,[1,.45,.2]);blush1.visible=blush2.visible=false;
+const orbMat=mat(0x36d8e5,.3,.18);
+const orb=sphere(blip,.55,orbMat,0,0,0,[1.02,1.12,.82]);
+const droidDark=mat(0x14242d,.35,.25),droidTrim=mat(0xb8f7f0,.22,.25),droidGlow=mat(0x8dfcff,.2,.15);
+const facePanel=box(blip,.66,.42,.12,droidDark,0,.02,.435);
+const faceBorder=box(blip,.73,.49,.07,droidTrim,0,.02,.405);
+faceBorder.position.z=.395;
+const faceScreen=box(blip,.64,.38,.055,droidDark,0,.02,.46);
+const blipEyes=new THREE.Group();blip.add(blipEyes);
+const eyeL=sphere(blipEyes,.075,droidGlow,-.17,.055,.505,[.85,1.25,.45]);
+const eyeR=sphere(blipEyes,.075,droidGlow,.17,.055,.505,[.85,1.25,.45]);
+const blipMouth=box(blip,.15,.035,.035,droidGlow,0,-.105,.51);
+const sideL=sphere(blip,.17,droidDark,-.56,.02,0,[.55,1.15,1.1]);
+const sideR=sphere(blip,.17,droidDark,.56,.02,0,[.55,1.15,1.1]);
+for(const side of [-1,1]){
+  cylinder(blip,.055,.055,.2,droidTrim,side*.64,.02,0);
+  sphere(blip,.09,droidGlow,side*.68,.02,0,[.7,1,1]);
+}
+const antenna=new THREE.Group();antenna.position.set(0,.53,0);blip.add(antenna);
+cylinder(antenna,.035,.035,.22,droidDark,0,.1,0);
+sphere(antenna,.09,droidGlow,0,.24,0);
+const lowerRing=new THREE.Mesh(new THREE.TorusGeometry(.34,.045,8,32),droidTrim);lowerRing.rotation.x=Math.PI/2;lowerRing.position.y=-.48;blip.add(lowerRing);
+const thruster=sphere(blip,.19,droidGlow,0,-.55,0,[1,.35,1]);
+const blushMat=mat(0xff6c78);const blush1=sphere(blip,.06,blushMat,-.35,-.16,.45,[1,.45,.2]);const blush2=sphere(blip,.06,blushMat,.35,-.16,.45,[1,.45,.2]);blush1.visible=blush2.visible=false;
 function setFace(face){mouthShape(({neutral:'flat',happy:'smile',shocked:'o',panic:'open',smug:'smile',sad:'frown'})[face]);browL.rotation.z=0;browR.rotation.z=0;browL.position.y=.61;browR.position.y=.61;eyes.scale.set(1,1,1);if(face==='shocked'||face==='panic'){browL.position.y=.68;browR.position.y=.68;eyes.scale.y=1.18}else if(face==='sad'){browL.rotation.z=-.25;browR.rotation.z=.25;browL.position.y=.57;browR.position.y=.57}else if(face==='smug'){browL.rotation.z=.22;browR.rotation.z=-.08}document.querySelectorAll('[data-face]').forEach(b=>b.classList.toggle('active',b.dataset.face===face));document.querySelector('#status').textContent='Kip expression: '+face}
 let move='idle',face='neutral',blipMood='normal',auto=false;
 document.querySelectorAll('[data-face]').forEach(b=>b.onclick=()=>{face=b.dataset.face;setFace(face)});
 document.querySelectorAll('[data-move]').forEach(b=>b.onclick=()=>{move=b.dataset.move;document.querySelectorAll('[data-move]').forEach(x=>x.classList.toggle('active',x===b));document.querySelector('#status').textContent='Movement: '+move});
-document.querySelectorAll('[data-blip]').forEach(b=>b.onclick=()=>{blipMood=b.dataset.blip;orb.material.color.set(blipMood==='angry'?0xf05262:blipMood==='alert'?0xffbd55:0x36d8e5);blush1.visible=blush2.visible=blipMood==='angry';blipMouth.scale.set(.8,blipMood==='angry'?.65:.25,.3);document.querySelectorAll('[data-blip]').forEach(x=>x.classList.toggle('active',x===b));document.querySelector('#status').textContent='Blip: '+blipMood});
+document.querySelectorAll('[data-blip]').forEach(b=>b.onclick=()=>{
+  blipMood=b.dataset.blip;
+  orb.material.color.set(blipMood==='angry'?0x9a3344:blipMood==='alert'?0x9b7440:0x36d8e5);
+  droidGlow.color.set(blipMood==='angry'?0xff6478:blipMood==='alert'?0xffd078:0x8dfcff);
+  eyeL.scale.y=eyeR.scale.y=blipMood==='alert'?.7:blipMood==='angry'?.45:1.25;
+  blush1.visible=blush2.visible=false;
+  blipMouth.scale.set(1,blipMood==='angry'?2.2:1,.3);
+  document.querySelectorAll('[data-blip]').forEach(x=>x.classList.toggle('active',x===b));
+  document.querySelector('#status').textContent='Blip: '+blipMood
+});
 document.querySelector('#reset').onclick=()=>{orbitYaw=.53;orbitPitch=1.18;orbitRadius=10.3;placeCamera()};
 document.querySelector('#spin').onclick=e=>{auto=!auto;e.target.textContent='Auto orbit: '+(auto?'on':'off')};
 
@@ -151,7 +188,7 @@ new ResizeObserver(resize).observe(host);resize();
 function animate(){requestAnimationFrame(animate);const t=clock.getElapsedTime();const dt=clock.getDelta(); torso.position.y=2.45+Math.sin(t*2.3)*.035;headPivot.rotation.y=move==='look'?Math.sin(t*1.4)*.42:Math.sin(t*.7)*.035;headPivot.rotation.z=face==='panic'?Math.sin(t*9)*.035:Math.sin(t*1.3)*.012;
 if(move==='walk'){kip.position.z=Math.sin(t*3)*.16;legs[0].rotation.x=Math.sin(t*7)*.55;legs[1].rotation.x=-Math.sin(t*7)*.55;arms[0].rotation.x=-Math.sin(t*7)*.5;arms[1].rotation.x=Math.sin(t*7)*.5}else{kip.position.z=0;legs.forEach(l=>l.rotation.x=THREE.MathUtils.damp(l.rotation.x,0,8,dt));arms.forEach(a=>{a.rotation.x=THREE.MathUtils.damp(a.rotation.x,0,8,dt);a.rotation.z=THREE.MathUtils.damp(a.rotation.z,0,8,dt)})}
 if(move==='wave'){arms[1].rotation.z=.82+Math.sin(t*8)*.12;arms[1].rotation.x=-.18;arms[0].rotation.z=.06}else if(move==='look'){arms[0].rotation.z=.08}
-blip.position.y=3.05+Math.sin(t*2.2)*.16;blip.position.x=1.55+Math.sin(t*.8)*.08;blip.rotation.y=Math.sin(t*1.3)*.16;if(auto){const a=t*.18;orbitYaw=a;placeCamera()}
+blip.position.y=3.05+Math.sin(t*2.2)*.16;blip.position.x=1.55+Math.sin(t*.8)*.08;blip.rotation.y=Math.sin(t*1.3)*.16;antenna.rotation.z=Math.sin(t*2.8)*.08;thruster.scale.y=.3+Math.sin(t*7)*.08;if(auto){const a=t*.18;orbitYaw=a;placeCamera()}
 renderer.render(scene,camera)}
 animate();
 </script>
