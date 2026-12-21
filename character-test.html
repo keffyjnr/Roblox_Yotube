@@ -92,23 +92,41 @@ headGeometry.translate(0,0,-.41);
 const headMesh=new THREE.Mesh(headGeometry,skin);
 headMesh.position.set(0,.35,0);headMesh.castShadow=true;headMesh.receiveShadow=true;headPivot.add(headMesh);
 const hair= new THREE.Group();headPivot.add(hair);
-// Full, rounded afro with a smooth, sharply defined front hairline.
-const afroMat=mat(0x111316,.94);
-sphere(hair,.64,afroMat,0,1.02,-.035,[1.08,.78,1.02]);
-// Add subtle curl texture around the crown, sides and back; keep the front edge clean.
-for(let ring=0;ring<3;ring++){
-  const count=ring===0?12:18;
-  const phi=.42+ring*.34;
-  const radius=.62*Math.sin(phi);
-  const y=1.02+.62*Math.cos(phi)*.78;
-  for(let j=0;j<count;j++){
-    const a=(j/count)*Math.PI*2+(ring%2)*.1;
-    const x=Math.cos(a)*radius*1.08;
-    const z=Math.sin(a)*radius*1.02;
-    if(z<.16) sphere(hair,.085,afroMat,x,y,z,[1,1,1]);
-  }
+// Dense, layered anime-inspired black hairstyle: swept crown, fringe and side locks.
+const hairMat=mat(0x101115,.72);
+const hairShade=mat(0x191b20,.78);
+sphere(hair,.615,hairMat,0,.91,-.015,[1.08,.72,.98]); // full hair cap
+// A lock is a softly bevelled tapered polygon, kept in core Three.js geometry.
+function hairLock(points,z,depth=.075,material=hairMat){
+  const sh=new THREE.Shape();
+  sh.moveTo(points[0][0],points[0][1]);
+  for(let i=1;i<points.length;i++) sh.lineTo(points[i][0],points[i][1]);
+  sh.closePath();
+  const geo=new THREE.ExtrudeGeometry(sh,{depth,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.018,bevelThickness:.018,curveSegments:5});
+  const mesh=new THREE.Mesh(geo,material);mesh.position.z=z;mesh.castShadow=true;mesh.receiveShadow=true;hair.add(mesh);return mesh;
 }
-sphere(hair,.09,afroMat,0,1.49,-.02,[1,1,1]);
+// Swept, chunky top layers create the raised silhouette from the reference.
+hairLock([[-.52,.91],[-.48,1.18],[-.28,1.43],[-.08,1.52],[-.2,1.27],[-.34,1.04]],-.22,.12,hairShade);
+hairLock([[-.34,.98],[-.25,1.28],[.02,1.5],[.2,1.53],[.08,1.29],[-.12,1.05]],-.18,.13);
+hairLock([[-.08,1.02],[.08,1.35],[.34,1.48],[.49,1.39],[.29,1.2],[.16,1.02]],-.2,.12,hairShade);
+hairLock([[.18,.98],[.39,1.22],[.56,1.28],[.5,1.06],[.36,.92]],-.18,.12);
+// Front fringe: separated pointed locks hang over the forehead.
+hairLock([[-.48,.99],[-.42,.78],[-.34,.56],[-.19,.78],[-.12,1.02]],.43,.09);
+hairLock([[-.29,1.06],[-.23,.84],[-.08,.64],[.02,.83],[.12,1.08]],.46,.1,hairShade);
+hairLock([[-.08,1.1],[.02,.86],[.18,.59],[.25,.84],[.31,1.08]],.47,.1);
+hairLock([[.13,1.08],[.3,.88],[.43,.67],[.42,.93],[.47,1.1]],.42,.09,hairShade);
+hairLock([[.35,1.02],[.48,.87],[.55,.72],[.53,.99],[.5,1.13]],.35,.09);
+// Thick side layers frame the rounded Roblox head.
+hairLock([[-.53,1.0],[-.62,.78],[-.61,.36],[-.5,.18],[-.46,.65]],.12,.12,hairShade);
+hairLock([[-.43,.98],[-.52,.69],[-.48,.34],[-.36,.25],[-.34,.68]],.3,.1);
+hairLock([[.51,1.0],[.62,.76],[.61,.35],[.51,.18],[.46,.65]],.12,.12,hairShade);
+hairLock([[.42,.98],[.52,.7],[.49,.34],[.38,.24],[.35,.68]],.3,.1);
+// Small swept-back rear layers keep the hairstyle full from side and rear views.
+for(let i=0;i<8;i++){
+  const a=(i/8)*Math.PI*2;
+  const x=Math.cos(a)*.48, z=Math.sin(a)*.35-.18;
+  const tuft=sphere(hair,.16,i%2?hairShade:hairMat,x,.91,z,[1.1,.72,.75]);
+}
 // Face elements face toward +Z
 const eyes=new THREE.Group();headPivot.add(eyes);
 for(const x of [-.25,.25]){sphere(eyes,.085,white,x,.43,.455,[1,.9,.5]);sphere(eyes,.043,black,x,.43,.505,[1,1,.5]);}
