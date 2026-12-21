@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kip & Blip — Petrol Station Set</title>
+<style>
+:root{color-scheme:dark;--bg:#081119;--panel:#111e29;--line:#29404d;--mint:#80e8c3;--muted:#a5b7c0}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 0%,#1b3540,#081119 62%);color:#f1f7f5;font:14px/1.5 system-ui,sans-serif}
+header{max-width:1200px;margin:auto;padding:18px 18px 10px}h1{font-size:clamp(22px,4vw,32px);margin:0 0 4px;letter-spacing:-.8px}header p{margin:0;color:var(--muted)}
+main{max-width:1200px;margin:auto;padding:12px 14px 28px;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(250px,.7fr);gap:14px}
+.stage{position:relative;min-height:590px;border:1px solid var(--line);border-radius:20px;overflow:hidden;background:#172a35;box-shadow:0 20px 60px #0007}#view{position:absolute;inset:0}canvas{width:100%;height:100%;display:block;touch-action:none}
+.tag{position:absolute;top:14px;left:14px;border:1px solid #ffffff30;background:#07131bd9;padding:7px 11px;border-radius:30px;color:#c9f7e4;font-size:11px;letter-spacing:1px;text-transform:uppercase;pointer-events:none}
+.hint{position:absolute;bottom:12px;left:0;right:0;text-align:center;color:#d4e2e1;font-size:11px;pointer-events:none}
+.panel{align-self:start;background:linear-gradient(160deg,#152531,#0e1922);border:1px solid var(--line);border-radius:20px;padding:16px}
+h2{font-size:15px;margin:0 0 10px}.group{padding-bottom:14px;margin-bottom:14px;border-bottom:1px solid #29404d}.group:last-child{border:0;margin:0;padding:0}
+button,a.btn{display:inline-block;border:1px solid #35505c;background:#1b303c;color:#edf8f4;border-radius:10px;padding:9px 11px;font:600 12px system-ui;text-decoration:none;cursor:pointer;margin:0 5px 6px 0}
+button:hover,a.btn:hover{border-color:var(--mint)}button.active{background:#b7f4dc;color:#092018;border-color:#b7f4dc}
+.note{color:var(--muted);font-size:12px;margin:7px 0 0}.status{color:var(--mint);font-size:12px;font-weight:700;margin-top:8px}
+@media(max-width:760px){main{grid-template-columns:1fr}.stage{min-height:min(68vh,620px)}}
+</style></head>
+<body>
+<header><h1>Petrol Station <span style="color:#80e8c3">/ Environment Lab</span></h1><p>Standalone reusable 3D set · First short: “Why don't cars use water?”</p></header>
+<main>
+<section class="stage"><div id="view"></div><div class="tag">Live 3D environment</div><div class="hint">Drag to orbit · Scroll or pinch to zoom</div></section>
+<aside class="panel">
+<div class="group"><h2>Camera views</h2><button data-view="wide" class="active">Wide shot</button><button data-view="front">Front</button><button data-view="pump">Fuel pumps</button><button data-view="shop">Shop</button><p class="note">Use these views to inspect the set and plan camera shots.</p></div>
+<div class="group"><h2>Environment</h2><button id="day" class="active">Daylight</button><button id="evening">Evening</button><p class="note">Lighting changes only; the set geometry stays the same.</p></div>
+<div class="group"><h2>Set contents</h2><p class="note">Canopy, support columns, three fuel pumps, shop building, glass windows, entrance, parked car, road, pavement, lane markings, signs and small landscaping details.</p></div>
+<div class="group"><button id="reset">Reset camera</button><a class="btn" href="index.html">Back to Studio Desk</a><a class="btn" href="character-test.html">Character preview</a><div class="status" id="status">Environment ready</div></div>
+</aside></main>
+<script type="module">
+import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
+const host=document.querySelector('#view'),scene=new THREE.Scene();scene.background=new THREE.Color(0x9bc6d5);scene.fog=new THREE.Fog(0x9bc6d5,35,75);
+const camera=new THREE.PerspectiveCamera(42,1,.1,150);let yaw=.72,pitch=1.05,radius=31;const target=new THREE.Vector3(0,2.2,0);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;host.appendChild(renderer.domElement);
+function cameraPlace(){pitch=THREE.MathUtils.clamp(pitch,.25,1.48);radius=THREE.MathUtils.clamp(radius,13,58);camera.position.set(target.x+Math.sin(yaw)*Math.sin(pitch)*radius,target.y+Math.cos(pitch)*radius,target.z+Math.cos(yaw)*Math.sin(pitch)*radius);camera.lookAt(target)}cameraPlace();
+let drag=false,lx=0,ly=0;renderer.domElement.addEventListener('pointerdown',e=>{drag=true;lx=e.clientX;ly=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});renderer.domElement.addEventListener('pointermove',e=>{if(!drag)return;yaw-=(e.clientX-lx)*.008;pitch+=(e.clientY-ly)*.008;lx=e.clientX;ly=e.clientY;cameraPlace()});renderer.domElement.addEventListener('pointerup',()=>drag=false);renderer.domElement.addEventListener('pointercancel',()=>drag=false);renderer.domElement.addEventListener('wheel',e=>{radius+=e.deltaY*.025;cameraPlace()},{passive:true});
+const mat=(c,r=.75,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const asphalt=mat(0x303a40),concrete=mat(0xb9c1bd),white=mat(0xf5f2df),green=mat(0x087447),darkGreen=mat(0x06452e),yellow=mat(0xf4c52d),red=mat(0xc83c35),glass=new THREE.MeshStandardMaterial({color:0x7fc1d0,roughness:.18,metalness:.12,transparent:true,opacity:.48}),metal=mat(0x64747a,.35,.65),black=mat(0x172027,.45),cream=mat(0xe9e4d5);
+function box(parent,w,h,d,m,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+function cyl(parent,rt,rb,h,m,x,y,z,n=16){const o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,n),m);o.position.set(x,y,z);o.castShadow=true;parent.add(o);return o}
+function sphere(parent,r,m,x,y,z,s=[1,1,1]){const o=new THREE.Mesh(new THREE.SphereGeometry(r,18,12),m);o.position.set(x,y,z);o.scale.set(...s);o.castShadow=true;parent.add(o);return o}
+scene.add(new THREE.HemisphereLight(0xd9f3ff,0x59645b,2.1));const sun=new THREE.DirectionalLight(0xffedce,3.2);sun.position.set(-12,22,13);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-30;sun.shadow.camera.right=30;sun.shadow.camera.top=30;sun.shadow.camera.bottom=-30;scene.add(sun);
+const ground=box(scene,100,.25,90,asphalt,0,-.18,0);ground.receiveShadow=true;
+box(scene,30,.18,19,concrete,0,-.015,-2.5);
+for(let x=-14;x<=14;x+=2.8){box(scene,.11,.025,18,white,x,.09,-2.5)}
+// Shop building behind the pumps.
+const shop=new THREE.Group();scene.add(shop);box(shop,15,5.4,5.4,cream,0,2.7,-12.2);box(shop,15.3,.35,5.7,darkGreen,0,5.55,-12.2);box(shop,15.2,.35,5.7,yellow,0,5.25,-12.2);
+box(shop,6.4,1.05,.12,green,0,4.55,-9.43);box(shop,6.1,.68,.06,white,0,4.55,-9.34);
+// Front windows and central glass entry.
+for(const x of [-5.2,-2.7,2.7,5.2]){box(shop,2.05,2.45,.12,glass,x,2.55,-9.42);box(shop,2.18,2.58,.09,green,x,2.55,-9.5)}
+box(shop,1.5,2.7,.16,glass,0,2.45,-9.38);box(shop,1.62,2.85,.08,metal,0,2.45,-9.5);box(shop,.08,2.5,.06,metal,.52,2.45,-9.29);
+box(shop,15.4,.22,.25,green,0,.35,-9.45);
+// Canopy roof and supports.
+const canopy=new THREE.Group();scene.add(canopy);box(canopy,21,.48,10.5,green,0,7.1,-1.3);box(canopy,21.2,.16,10.7,yellow,0,6.82,-1.3);box(canopy,20.8,.12,10.5,white,0,7.38,-1.3);
+for(const x of [-9,9])for(const z of [-5,2.4]){box(canopy,.48,6.65,.48,white,x,3.45,z);box(canopy,.58,.22,.58,green,x,6.55,z)}
+// Pump islands and detailed fuel dispensers.
+function pump(x,z,num){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);box(g,2.5,.22,1.65,concrete,0,.2,0);box(g,1.28,2.45,.82,white,0,1.52,0);box(g,1.34,.22,.87,green,0,2.78,0);box(g,1.02,.68,.05,black,0,2.05,.44);box(g,.82,.4,.025,mat(0x9ee5d4,.25),0,2.07,.48);box(g,.16,.12,.03,yellow,-.28,2.07,.51);box(g,.16,.12,.03,yellow,0,2.07,.51);box(g,.16,.12,.03,yellow,.28,2.07,.51);box(g,.85,.32,.04,green,0,1.35,.44);box(g,.75,.22,.035,white,0,1.35,.47);
+const hose=new THREE.Mesh(new THREE.TorusGeometry(.48,.045,8,24,Math.PI*1.25),black);hose.position.set(.75,1.35,.22);hose.rotation.z=-.5;g.add(hose);box(g, .13,.48,.14,black,.98,1.05,.35);box(g,.18,.08,.18,metal,.98,.8,.35);
+box(g,.5,.08,.06,yellow,0,.35,.45);return g}
+pump(-5,-1,1);pump(0,-1,2);pump(5,-1,3);
+// Parked compact car, angled slightly toward the forecourt.
+const car=new THREE.Group();scene.add(car);car.position.set(-7,.15,7);car.rotation.y=-.12;
+box(car,5.1,1.05,2.25,mat(0x286b88,.32,.2),0,.85,0);box(car,3.15,1.0,1.9,mat(0x286b88,.3,.18),-.15,1.75,0);box(car,2.8,.72,1.68,glass,-.15,1.77,0);
+box(car,1.1,.06,2.3,white,2.55,.9,0);box(car,.12,.24,.65,yellow,2.58,.92,-.72);box(car,.12,.24,.65,red,-2.58,.92,-.72);
+for(const x of [-1.65,1.65])for(const z of [-1.12,1.12]){cyl(car,.48,.48,.2,black,x,.52,z,20);cyl(car,.23,.23,.22,metal,x,.52,z,16)}
+// Signage on a roadside pylon.
+box(scene,1.15,6,.7,green,11,3, -10);box(scene,3.7,1.55,.25,green,11,5.15,-9.55);box(scene,3.35,1.18,.08,white,11,5.15,-9.38);box(scene,2.8,.2,.04,red,11,5.35,-9.31);box(scene,1.9,.12,.04,green,11,4.95,-9.31);
+for(let i=0;i<3;i++){box(scene,.6,.08,.25,yellow,11,4.45-i*.22,-9.25)}
+// Small planted borders and stylized shrubs.
+for(const x of [-13,13]){box(scene,2,.4,5,mat(0x7b8b65),x,.2,-11);for(let i=0;i<5;i++)sphere(scene,.55,mat(i%2?0x39784b:0x4c9257),x+(Math.random()-.5)*.9,.8,-12+i*.55,[1,1.2,1])}
+// Tall simple background buildings give the set a sense of place.
+for(const [x,z,w,h,c] of [[-20,-18,8,10,0xb7c4c2],[21,-20,9,13,0xaab9b5],[-23,7,7,8,0xc8c2ad],[23,9,8,11,0x9caaa9]]){box(scene,w,h,7,mat(c),x,h/2-.05,z);for(let y=2;y<h-1;y+=2.2)for(let xx=-w/2+1;xx<w/2-0.5;xx+=2)box(scene,.8,1,.05,glass,x+xx,y,z+3.53)}
+function view(name){if(name==='wide'){yaw=.72;pitch=1.05;radius=31;target.set(0,2.2,0)}if(name==='front'){yaw=0.03;pitch=1.18;radius=29;target.set(0,2.5,-3)}if(name==='pump'){yaw=.12;pitch=1.15;radius=19;target.set(0,2.1,-1)}if(name==='shop'){yaw=.05;pitch=1.22;radius=23;target.set(0,3,-10)}cameraPlace();document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===name));document.querySelector('#status').textContent='Camera: '+name}
+document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>view(b.dataset.view));document.querySelector('#reset').onclick=()=>view('wide');
+function lighting(evening){sun.intensity=evening?1.05:3.2;sun.color.set(evening?0xffa36b:0xffedce);scene.background.set(evening?0x26394e:0x9bc6d5);scene.fog.color.copy(scene.background);scene.traverse(o=>{if(o.isMesh&&o.material===glass)o.material.needsUpdate=true});document.querySelector('#day').classList.toggle('active',!evening);document.querySelector('#evening').classList.toggle('active',evening);document.querySelector('#status').textContent=evening?'Evening lighting':'Daylight lighting'}
+document.querySelector('#day').onclick=()=>lighting(false);document.querySelector('#evening').onclick=()=>lighting(true);
+function resize(){const w=host.clientWidth,h=host.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)}new ResizeObserver(resize).observe(host);resize();
+function animate(){requestAnimationFrame(animate);renderer.render(scene,camera)}animate();
+</script></body></html>
