@@ -181,18 +181,18 @@ const cyclePoints=[
  [.45,3.7,-1.42],[.2,4.45,-1.28],[-.35,5.05,-1.2],[-1.22,4.95,-1.05]
 ].map(p=>new THREE.Vector3(...p));
 const cycleCurve=new THREE.CatmullRomCurve3(cyclePoints,true,'catmullrom',.35);
-const cyclePipe=new THREE.Mesh(new THREE.TubeGeometry(cycleCurve,220,.075,10,true),mat(0x638b91,.3,.55));scene.add(cyclePipe);
+const cyclePipe=new THREE.Mesh(new THREE.TubeGeometry(cycleCurve,220,.075,10,true),mat(0x638b91,.3,.55));scene.add(cyclePipe);cyclePipe.visible=false;
 const cycleParticles=[];
 for(let i=0;i<28;i++){
  const phase=i/28,hot=phase>.34&&phase<.72;
  const material=new THREE.MeshStandardMaterial({color:hot?0xff9850:0x55d5ff,emissive:hot?0xa83b12:0x087fae,emissiveIntensity:1.1,roughness:.22});
  const particle=sphere(scene,hot?.105:.09,material,0,0,0);
- cycleParticles.push({mesh:particle,offset:phase});
+ particle.visible=false;cycleParticles.push({mesh:particle,offset:phase});
 }
 const heatTransfer=new THREE.Group();scene.add(heatTransfer);
 for(let i=0;i<12;i++){
  const p=sphere(heatTransfer,.065,heatGlow,0,0,0,[1,1,1]);
- heatTransfer.userData.items??=[];heatTransfer.userData.items.push({mesh:p,offset:i/12});
+ heatTransfer.userData.items??=[];p.visible=false;heatTransfer.userData.items.push({mesh:p,offset:i/12});
 }
 const cycleCaption=document.createElement('div');
 cycleCaption.style.cssText='position:absolute;left:12px;right:12px;bottom:38px;padding:10px 12px;border:1px solid #ffffff35;border-radius:12px;background:#07131be8;color:#f3fbf8;font:600 12px/1.35 system-ui;opacity:0;transform:translateY(8px);transition:opacity .25s,transform .25s;pointer-events:none;text-align:center';
@@ -206,13 +206,13 @@ const cycleShots=[
 ];
 let cyclePlaying=false,cycleElapsed=0,cycleLast=0;
 function playCycle(){
- cyclePlaying=true;cycleElapsed=0;cycleLast=performance.now();setDoor('cutaway');flow(false);
+ cyclePlaying=true;cycleElapsed=0;cycleLast=performance.now();setDoor('cutaway');flow(false);cyclePipe.visible=true;cycleParticles.forEach(p=>p.mesh.visible=true);heatTransfer.visible=true;heatTransfer.userData.items.forEach(p=>p.mesh.visible=true);
  cycleCaption.style.opacity='1';cycleCaption.style.transform='translateY(0)';
  document.querySelector('#status').textContent='Refrigeration cycle · starting';
  document.querySelector('#playCycle').classList.add('active');
 }
 function stopCycle(){
- cyclePlaying=false;cycleCaption.style.opacity='0';cycleCaption.style.transform='translateY(8px)';
+ cyclePlaying=false;cycleCaption.style.opacity='0';cycleCaption.style.transform='translateY(8px)';cyclePipe.visible=false;cycleParticles.forEach(p=>p.mesh.visible=false);heatTransfer.visible=false;
  document.querySelector('#status').textContent='Cycle animation stopped';
 }
 document.querySelector('#playCycle').onclick=playCycle;
