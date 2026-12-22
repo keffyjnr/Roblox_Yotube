@@ -27,6 +27,7 @@ button:hover,a.btn:hover{border-color:var(--mint)}button.active{background:#b7f4
 <aside class="panel">
 <div class="group"><h2>Camera views</h2><button data-view="hero" class="active">Kitchen wide</button><button data-view="front">Fridge front</button><button data-view="inside">Inside fridge</button><button data-view="rear">Rear system</button><p class="note">These are framing views for planning the animation shots.</p></div>
 <div class="group"><h2>Fridge view</h2><button id="closed" class="active">Door closed</button><button id="open">Door open</button><button id="cutaway">Cutaway</button><p class="note">Switch between the outside, the interior and the refrigeration components.</p></div>
+<div class="group"><h2>Animated refrigeration cycle</h2><button id="playCycle" class="active">Play cycle</button><button id="stopCycle">Stop</button><p class="note">A guided camera sequence follows the refrigerant through the evaporator, compressor, condenser and expansion device.</p><div class="legend"><span><i class="dot" style="background:#47caff"></i>Low-pressure refrigerant</span><span><i class="dot" style="background:#ff9b4b"></i>Hot, high-pressure refrigerant</span></div></div>
 <div class="group"><h2>Explain the cycle</h2><button id="flow" class="active">Show flow</button><button id="hideFlow">Hide flow</button><div class="legend"><span><i class="dot" style="background:#47caff"></i>Cooling / refrigerant</span><span><i class="dot" style="background:#ff9b4b"></i>Heat leaving</span></div><p class="note">Animated markers illustrate the movement of refrigerant and heat. They are visual guides, not a literal scale model.</p></div>
 <div class="group"><h2>Lighting</h2><button id="day" class="active">Daylight</button><button id="warm">Warm kitchen</button></div>
 <div class="group"><h2>Set contents</h2><p class="note">Kitchen cabinets, counter, tiled wall, refrigerator shell, interior shelves, food props, compressor, condenser coils, pipework and animated explanatory flow.</p></div>
@@ -172,6 +173,50 @@ const hotCurve=tube(rear,[[0,.7,-.65],[.9,.95,-.7],[1.2,1.4,-.8],[1.2,2.0,-.8],[
 const markers=[];for(let i=0;i<9;i++){const a=sphere(fridge,.085,coldGlow,0,0,0);markers.push({mesh:a,t:i/9,curve:coldCurve,kind:'cold'})}
 const heatMarkers=[];for(let i=0;i<7;i++){const a=sphere(rear,.09,heatGlow,0,0,0);heatMarkers.push({mesh:a,t:i/7,curve:hotCurve,kind:'hot'})}
 const heatWaves=new THREE.Group();scene.add(heatWaves);for(let i=0;i<5;i++){const tor=new THREE.Mesh(new THREE.TorusGeometry(.32+i*.12,.025,6,36),heatGlow);tor.position.set(1.5,1.8+i*.35,-2.3);heatWaves.add(tor)}
+// A continuous, closed refrigerant route: evaporator -> compressor -> condenser -> expansion device -> evaporator.
+const cyclePoints=[
+ [-1.22,4.95,-1.05],[-1.2,3.5,-1.05],[-1.2,2.0,-1.05],[-1.0,1.25,-1.35],
+ [-.45,.82,-1.95],[0,.72,-2.18],[.62,.92,-2.18],[1.12,1.38,-2.22],
+ [1.18,2.05,-2.22],[1.12,2.72,-2.18],[.85,3.1,-1.75],
+ [.45,3.7,-1.42],[.2,4.45,-1.28],[-.35,5.05,-1.2],[-1.22,4.95,-1.05]
+].map(p=>new THREE.Vector3(...p));
+const cycleCurve=new THREE.CatmullRomCurve3(cyclePoints,true,'catmullrom',.35);
+const cyclePipe=new THREE.Mesh(new THREE.TubeGeometry(cycleCurve,220,.075,10,true),mat(0x638b91,.3,.55));scene.add(cyclePipe);
+const cycleParticles=[];
+for(let i=0;i<28;i++){
+ const phase=i/28,hot=phase>.34&&phase<.72;
+ const material=new THREE.MeshStandardMaterial({color:hot?0xff9850:0x55d5ff,emissive:hot?0xa83b12:0x087fae,emissiveIntensity:1.1,roughness:.22});
+ const particle=sphere(scene,hot?.105:.09,material,0,0,0);
+ cycleParticles.push({mesh:particle,offset:phase});
+}
+const heatTransfer=new THREE.Group();scene.add(heatTransfer);
+for(let i=0;i<12;i++){
+ const p=sphere(heatTransfer,.065,heatGlow,0,0,0,[1,1,1]);
+ heatTransfer.userData.items??=[];heatTransfer.userData.items.push({mesh:p,offset:i/12});
+}
+const cycleCaption=document.createElement('div');
+cycleCaption.style.cssText='position:absolute;left:12px;right:12px;bottom:38px;padding:10px 12px;border:1px solid #ffffff35;border-radius:12px;background:#07131be8;color:#f3fbf8;font:600 12px/1.35 system-ui;opacity:0;transform:translateY(8px);transition:opacity .25s,transform .25s;pointer-events:none;text-align:center';
+host.parentElement.appendChild(cycleCaption);
+const cycleShots=[
+ {at:0,duration:5,caption:'EVAPORATOR · Refrigerant absorbs heat from the air inside the fridge.',yaw:0,pitch:1.22,radius:8.1,target:[0,3.4,-.05]},
+ {at:5,duration:4.5,caption:'COMPRESSOR · The low-pressure vapour is compressed, raising its pressure and temperature.',yaw:Math.PI,pitch:1.2,radius:7.4,target:[0,.95,-1.9]},
+ {at:9.5,duration:5,caption:'CONDENSER · Hot refrigerant releases heat into the surrounding kitchen air.',yaw:Math.PI,pitch:1.05,radius:8.2,target:[.35,1.8,-2.05]},
+ {at:14.5,duration:4,caption:'EXPANSION DEVICE · Pressure drops, so the refrigerant cools before returning inside.',yaw:Math.PI*.83,pitch:1.2,radius:8.3,target:[.7,3.25,-1.6]},
+ {at:18.5,duration:4.5,caption:'THE CYCLE REPEATS · Heat keeps moving from inside the fridge into the room.',yaw:.78,pitch:1.12,radius:15.5,target:[0,3,0]}
+];
+let cyclePlaying=false,cycleElapsed=0,cycleLast=0;
+function playCycle(){
+ cyclePlaying=true;cycleElapsed=0;cycleLast=performance.now();setDoor('cutaway');flow(false);
+ cycleCaption.style.opacity='1';cycleCaption.style.transform='translateY(0)';
+ document.querySelector('#status').textContent='Refrigeration cycle · starting';
+ document.querySelector('#playCycle').classList.add('active');
+}
+function stopCycle(){
+ cyclePlaying=false;cycleCaption.style.opacity='0';cycleCaption.style.transform='translateY(8px)';
+ document.querySelector('#status').textContent='Cycle animation stopped';
+}
+document.querySelector('#playCycle').onclick=playCycle;
+document.querySelector('#stopCycle').onclick=stopCycle;
 // Keep the door hidden in the rear/cutaway views, but retain a toggle for normal shots.
 let doorMode='closed',flowOn=true,cutawayOn=false,doorAngleTarget=0;
 function setDoor(mode){doorMode=mode;doorHinge.visible=mode!=='cutaway';doorAngleTarget=mode==='open'?-1.72:0;document.querySelector('#closed').classList.toggle('active',mode==='closed');document.querySelector('#open').classList.toggle('active',mode==='open');document.querySelector('#cutaway').classList.toggle('active',mode==='cutaway');document.querySelector('#status').textContent=mode==='cutaway'?'Technical cutaway':mode==='open'?'Door swung open on side hinge':'Door closed and sealed'}
@@ -183,5 +228,29 @@ document.querySelector('#flow').onclick=()=>flow(true);document.querySelector('#
 function lighting(warm){key.intensity=warm?2.1:3;key.color.set(warm?0xffc08b:0xfff0dc);scene.background.set(warm?0x5d4c42:0x9bb9c2);scene.fog.color.copy(scene.background);document.querySelector('#day').classList.toggle('active',!warm);document.querySelector('#warm').classList.toggle('active',warm)}
 document.querySelector('#day').onclick=()=>lighting(false);document.querySelector('#warm').onclick=()=>lighting(true);
 function resize(){const w=host.clientWidth,h=host.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)}new ResizeObserver(resize).observe(host);resize();
-const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);const dt=clock.getDelta(),t=clock.elapsedTime;doorHinge.rotation.y=THREE.MathUtils.damp(doorHinge.rotation.y,doorAngleTarget,5,dt);if(flowOn){markers.forEach(o=>{const p=o.curve.getPointAt((o.t+t*.12)%1);o.mesh.position.copy(p)});heatMarkers.forEach(o=>{const p=o.curve.getPointAt((o.t+t*.1)%1);o.mesh.position.copy(p)});heatWaves.children.forEach((o,i)=>{o.scale.setScalar(1+.09*Math.sin(t*2+i));o.material.opacity=.6+.35*Math.sin(t*2+i)})}renderer.render(scene,camera)}animate();
+const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);const dt=clock.getDelta(),t=clock.elapsedTime;
+ doorHinge.rotation.y=THREE.MathUtils.damp(doorHinge.rotation.y,doorAngleTarget,5,dt);
+ if(flowOn){markers.forEach(o=>{const p=o.curve.getPointAt((o.t+t*.12)%1);o.mesh.position.copy(p)});heatMarkers.forEach(o=>{const p=o.curve.getPointAt((o.t+t*.1)%1);o.mesh.position.copy(p)});heatWaves.children.forEach((o,i)=>{o.scale.setScalar(1+.09*Math.sin(t*2+i));o.material.opacity=.6+.35*Math.sin(t*2+i)})}
+ if(cyclePlaying){
+  cycleElapsed+=(performance.now()-cycleLast)/1000;cycleLast=performance.now();
+  const total=23,elapsed=cycleElapsed;
+  if(elapsed>=total){stopCycle();view('hero')}
+  else{
+   let shot=cycleShots[cycleShots.length-1];
+   for(const s of cycleShots){if(elapsed>=s.at&&elapsed<s.at+s.duration){shot=s;break}}
+   const local=THREE.MathUtils.clamp((elapsed-shot.at)/shot.duration,0,1);
+   const ease=local*local*(3-2*local);
+   yaw=THREE.MathUtils.damp(yaw,shot.yaw,3.2,dt);
+   pitch=THREE.MathUtils.damp(pitch,shot.pitch,3.2,dt);
+   radius=THREE.MathUtils.damp(radius,shot.radius,3.2,dt);
+   target.lerp(new THREE.Vector3(...shot.target),1-Math.exp(-3.2*dt));
+   cameraPlace();
+   cycleCaption.textContent=shot.caption;
+   document.querySelector('#status').textContent=shot.caption.split(' · ')[0];
+   cycleParticles.forEach(p=>{const point=cycleCurve.getPointAt((p.offset+elapsed*.16)%1);p.mesh.position.copy(point)});
+   heatTransfer.userData.items.forEach(p=>{const q=(p.offset+elapsed*.22)%1;p.mesh.position.set(1.2+q*.9,1.3+q*1.5,-2.2+Math.sin(q*Math.PI)*.25);p.mesh.material=heatGlow});
+  }
+ }
+ renderer.render(scene,camera)
+}animate();
 </script></body></html>
