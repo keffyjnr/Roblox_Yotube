@@ -25,9 +25,15 @@ button:hover,a.btn:hover{border-color:var(--mint)}button.active{background:#b7f4
 <main>
 <section class="stage"><div id="view"></div><div class="tag">Live 3D environment · 9:16 composition guide</div><div class="hint">Drag to orbit · Scroll or pinch to zoom</div></section>
 <aside class="panel">
+<div class="group" style="background:#173b3d;border:1px solid #4b9b88;border-radius:14px;padding:14px;margin-bottom:14px">
+<h2 style="font-size:16px;color:#b7f4dc">ANIMATION PREVIEW</h2>
+<button id="playCycle" class="active" style="font-size:14px;padding:13px 18px;background:#b7f4dc;color:#092018;border-color:#b7f4dc">▶ Play refrigeration animation</button>
+<button id="stopCycle">Stop</button>
+<p class="note" style="color:#d2e9e2">Watch the full guided sequence: evaporator → compressor → condenser → expansion device.</p>
+</div>
 <div class="group"><h2>Camera views</h2><button data-view="hero" class="active">Kitchen wide</button><button data-view="front">Fridge front</button><button data-view="inside">Inside fridge</button><button data-view="rear">Rear system</button><p class="note">These are framing views for planning the animation shots.</p></div>
 <div class="group"><h2>Fridge view</h2><button id="closed" class="active">Door closed</button><button id="open">Door open</button><button id="cutaway">Cutaway</button><p class="note">Switch between the outside, the interior and the refrigeration components.</p></div>
-<div class="group"><h2>Animated refrigeration cycle</h2><button id="playCycle" class="active">Play cycle</button><button id="stopCycle">Stop</button><p class="note">A guided camera sequence follows the refrigerant through the evaporator, compressor, condenser and expansion device.</p><div class="legend"><span><i class="dot" style="background:#47caff"></i>Low-pressure refrigerant</span><span><i class="dot" style="background:#ff9b4b"></i>Hot, high-pressure refrigerant</span></div></div>
+<div class="group"><h2>Refrigerant key</h2><div class="legend"><span><i class="dot" style="background:#47caff"></i>Low-pressure refrigerant</span><span><i class="dot" style="background:#ff9b4b"></i>Hot, high-pressure refrigerant</span></div></div>
 <div class="group"><h2>Explain the cycle</h2><button id="flow" class="active">Show flow</button><button id="hideFlow">Hide flow</button><div class="legend"><span><i class="dot" style="background:#47caff"></i>Cooling / refrigerant</span><span><i class="dot" style="background:#ff9b4b"></i>Heat leaving</span></div><p class="note">Animated markers illustrate the movement of refrigerant and heat. They are visual guides, not a literal scale model.</p></div>
 <div class="group"><h2>Lighting</h2><button id="day" class="active">Daylight</button><button id="warm">Warm kitchen</button></div>
 <div class="group"><h2>Set contents</h2><p class="note">Kitchen cabinets, counter, tiled wall, refrigerator shell, interior shelves, food props, compressor, condenser coils, pipework and animated explanatory flow.</p></div>
@@ -207,12 +213,14 @@ const cycleShots=[
 let cyclePlaying=false,cycleElapsed=0,cycleLast=0;
 function playCycle(){
  cyclePlaying=true;cycleElapsed=0;cycleLast=performance.now();setDoor('cutaway');flow(false);cyclePipe.visible=true;cycleParticles.forEach(p=>p.mesh.visible=true);heatTransfer.visible=true;heatTransfer.userData.items.forEach(p=>p.mesh.visible=true);
+ document.querySelector('#playCycle').textContent='▶ Restart refrigeration animation';
  cycleCaption.style.opacity='1';cycleCaption.style.transform='translateY(0)';
  document.querySelector('#status').textContent='Refrigeration cycle · starting';
  document.querySelector('#playCycle').classList.add('active');
 }
 function stopCycle(){
  cyclePlaying=false;cycleCaption.style.opacity='0';cycleCaption.style.transform='translateY(8px)';cyclePipe.visible=false;cycleParticles.forEach(p=>p.mesh.visible=false);heatTransfer.visible=false;
+ document.querySelector('#playCycle').textContent='▶ Play refrigeration animation';
  document.querySelector('#status').textContent='Cycle animation stopped';
 }
 document.querySelector('#playCycle').onclick=playCycle;
