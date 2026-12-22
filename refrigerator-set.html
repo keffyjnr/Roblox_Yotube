@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Refrigerator Explainer — 3D Set</title>
+<style>
+:root{color-scheme:dark;--bg:#09131a;--panel:#12232d;--line:#2b4652;--mint:#83e6c4;--muted:#a8bac1}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 0%,#203b45,#09131a 68%);color:#f2f7f5;font:14px/1.5 system-ui,sans-serif}
+header{max-width:1250px;margin:auto;padding:18px 18px 10px}h1{font-size:clamp(22px,4vw,32px);margin:0 0 4px;letter-spacing:-.8px}header p{margin:0;color:var(--muted)}
+main{max-width:1250px;margin:auto;padding:12px 14px 28px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(260px,.72fr);gap:14px}
+.stage{position:relative;min-height:680px;border:1px solid var(--line);border-radius:20px;overflow:hidden;background:#1b3038;box-shadow:0 20px 60px #0008}#view{position:absolute;inset:0}canvas{width:100%;height:100%;display:block;touch-action:none}
+.tag{position:absolute;top:14px;left:14px;border:1px solid #ffffff30;background:#07131bdc;padding:7px 11px;border-radius:30px;color:#c9f7e4;font-size:10px;letter-spacing:1px;text-transform:uppercase;pointer-events:none}
+.hint{position:absolute;bottom:12px;left:0;right:0;text-align:center;color:#e0ebea;font-size:11px;pointer-events:none;text-shadow:0 1px 4px #000}
+.panel{align-self:start;background:linear-gradient(160deg,#172d38,#0e1b24);border:1px solid var(--line);border-radius:20px;padding:16px}
+h2{font-size:14px;margin:0 0 10px}.group{padding-bottom:14px;margin-bottom:14px;border-bottom:1px solid #29404d}.group:last-child{border:0;margin:0;padding:0}
+button,a.btn{display:inline-block;border:1px solid #35515d;background:#1b3541;color:#edf8f4;border-radius:10px;padding:9px 11px;font:600 12px system-ui;text-decoration:none;cursor:pointer;margin:0 5px 6px 0}
+button:hover,a.btn:hover{border-color:var(--mint)}button.active{background:#b7f4dc;color:#092018;border-color:#b7f4dc}
+.note{color:var(--muted);font-size:12px;margin:7px 0 0}.status{color:var(--mint);font-size:12px;font-weight:700;margin-top:8px}
+.legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;color:var(--muted);font-size:11px}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+@media(max-width:800px){main{grid-template-columns:1fr}.stage{min-height:min(76vh,760px)}}
+@media(max-width:430px){header{padding:15px 14px 8px}main{padding:8px 9px 22px}.stage{min-height:68vh;border-radius:16px}.panel{padding:14px}}
+</style></head>
+<body>
+<header><h1>Refrigerator <span style="color:#83e6c4">/ 3D Set Lab</span></h1><p>First explainer short · “How does a refrigerator make things cold?”</p></header>
+<main>
+<section class="stage"><div id="view"></div><div class="tag">Live 3D environment · 9:16 composition guide</div><div class="hint">Drag to orbit · Scroll or pinch to zoom</div></section>
+<aside class="panel">
+<div class="group"><h2>Camera views</h2><button data-view="hero" class="active">Kitchen wide</button><button data-view="front">Fridge front</button><button data-view="inside">Inside fridge</button><button data-view="rear">Rear system</button><p class="note">These are framing views for planning the animation shots.</p></div>
+<div class="group"><h2>Fridge view</h2><button id="closed" class="active">Door closed</button><button id="open">Door open</button><button id="cutaway">Cutaway</button><p class="note">Switch between the outside, the interior and the refrigeration components.</p></div>
+<div class="group"><h2>Explain the cycle</h2><button id="flow" class="active">Show flow</button><button id="hideFlow">Hide flow</button><div class="legend"><span><i class="dot" style="background:#47caff"></i>Cooling / refrigerant</span><span><i class="dot" style="background:#ff9b4b"></i>Heat leaving</span></div><p class="note">Animated markers illustrate the movement of refrigerant and heat. They are visual guides, not a literal scale model.</p></div>
+<div class="group"><h2>Lighting</h2><button id="day" class="active">Daylight</button><button id="warm">Warm kitchen</button></div>
+<div class="group"><h2>Set contents</h2><p class="note">Kitchen cabinets, counter, tiled wall, refrigerator shell, interior shelves, food props, compressor, condenser coils, pipework and animated explanatory flow.</p></div>
+<div class="group"><button id="reset">Reset camera</button><a class="btn" href="index.html">Back to Studio Desk</a><div class="status" id="status">3D set ready</div></div>
+</aside></main>
+<script type="module">
+import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
+const host=document.querySelector('#view'),scene=new THREE.Scene();scene.background=new THREE.Color(0x9bb9c2);scene.fog=new THREE.Fog(0x9bb9c2,24,52);
+const camera=new THREE.PerspectiveCamera(38,1,.1,100);let yaw=.75,pitch=1.12,radius=17;const target=new THREE.Vector3(0,3,0);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;host.appendChild(renderer.domElement);
+function cameraPlace(){pitch=THREE.MathUtils.clamp(pitch,.2,1.5);radius=THREE.MathUtils.clamp(radius,6,34);camera.position.set(target.x+Math.sin(yaw)*Math.sin(pitch)*radius,target.y+Math.cos(pitch)*radius,target.z+Math.cos(yaw)*Math.sin(pitch)*radius);camera.lookAt(target)}cameraPlace();
+let drag=false,lx=0,ly=0;renderer.domElement.addEventListener('pointerdown',e=>{drag=true;lx=e.clientX;ly=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});renderer.domElement.addEventListener('pointermove',e=>{if(!drag)return;yaw-=(e.clientX-lx)*.008;pitch+=(e.clientY-ly)*.008;lx=e.clientX;ly=e.clientY;cameraPlace()});renderer.domElement.addEventListener('pointerup',()=>drag=false);renderer.domElement.addEventListener('pointercancel',()=>drag=false);renderer.domElement.addEventListener('wheel',e=>{radius+=e.deltaY*.018;cameraPlace()},{passive:true});
+const mat=(c,r=.7,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const wall=mat(0xd9ded9),floor=mat(0x777f7c),cabinet=mat(0xb8c5be),wood=mat(0x86684c),counter=mat(0x343f41,.28,.25),white=mat(0xf1f4f0,.28),edge=mat(0xcbd5d1,.32,.15),dark=mat(0x17252a,.45),steel=mat(0x71838a,.28,.75),glass=new THREE.MeshStandardMaterial({color:0x9ecbd1,roughness:.16,metalness:.08,transparent:true,opacity:.38}),blue=mat(0x42bfe9,.25),orange=mat(0xff8e42,.3),foodRed=mat(0xb94639),foodGreen=mat(0x5c9d58),foodYellow=mat(0xe9bd4c);
+const coldGlow=new THREE.MeshBasicMaterial({color:0x45caff}),heatGlow=new THREE.MeshBasicMaterial({color:0xff914b});
+function box(parent,w,h,d,m,x,y,z,cast=true){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=true;parent.add(o);return o}
+function sphere(parent,r,m,x,y,z,s=[1,1,1]){const o=new THREE.Mesh(new THREE.SphereGeometry(r,18,14),m);o.position.set(x,y,z);o.scale.set(...s);o.castShadow=true;parent.add(o);return o}
+function cyl(parent,rt,rb,h,m,x,y,z,n=20){const o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,n),m);o.position.set(x,y,z);o.castShadow=true;parent.add(o);return o}
+function tube(parent,points,r,m){const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)));const mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,90,r,8,false),m);mesh.castShadow=true;parent.add(mesh);return curve}
+scene.add(new THREE.HemisphereLight(0xe8f5ff,0x62635b,2.0));const key=new THREE.DirectionalLight(0xfff0dc,3.0);key.position.set(-9,15,11);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.camera.left=-18;key.shadow.camera.right=18;key.shadow.camera.top=18;key.shadow.camera.bottom=-18;scene.add(key);const fill=new THREE.PointLight(0x9edbff,22,16);fill.position.set(0,4,4);scene.add(fill);
+// Kitchen shell.
+box(scene,22,.25,18,floor,0,-.15,0,false);box(scene,22,12,.25,wall,0,5.8,-7.8,false);
+for(let x=-10;x<=10;x+=2)for(let y=1;y<11;y+=2){box(scene,1.96,1.96,.025,mat(0xcbd5d1,.9),x,y,-7.65,false)}
+// Cabinet run and counter on both sides of refrigerator.
+for(const side of [-1,1]){const x=side*5.2;box(scene,4.3,2.4,2.1,cabinet,x,1.2,-2.5);box(scene,4.45,.18,2.25,wood,x,2.48,-2.5);box(scene,4.5,.16,2.3,counter,x,2.61,-2.5);for(let i=0;i<2;i++){box(scene,1.95,1.05,.06,edge,x+(i-.5)*2.05,1.1,-1.43);box(scene,.12,.12,.1,steel,x+(i-.5)*2.05,1.1,-1.34)}box(scene,4.3,2.5,.55,cabinet,x,8.8,-6.9);box(scene,4.45,.15,.62,wood,x,7.5,-6.9)}
+// Small kitchen details.
+box(scene,2.0,.1,1.25,mat(0x414b4d),-5.2,2.73,-2.5);cyl(scene,.45,.45,.08,steel,-5.2,2.82,-2.5,32);cyl(scene,.34,.34,.035,dark,-5.2,2.88,-2.5,32);
+box(scene,.45,.9,.45,mat(0xe0e7e3),6.4,3.1,-2.7);cyl(scene,.18,.18,.08,foodGreen,6.4,3.62,-2.7,18);sphere(scene,.24,foodRed,4.5,2.95,-2.6,[1,.9,1]);
+// Fridge body and open cavity.
+const fridge=new THREE.Group();scene.add(fridge);fridge.position.set(0,0,0);
+box(fridge,3.65,6.7,2.45,white,0,3.35,-.1);box(fridge,3.42,6.45,.12,edge,0,3.35,1.14);
+const cavity=box(fridge,3.05,5.85,.25,dark,0,3.45,1.12);cavity.material=mat(0x182b33,.42);
+box(fridge,3.05,.12,5.8,white,0,.08,-.05);box(fridge,3.05,.12,5.8,white,0,6.68,-.05);
+for(const x of [-1.65,1.65])box(fridge,.12,6.55,2.4,white,x,3.35,-.08);
+// Back panel and inner side walls.
+box(fridge,3.1,6.15,.12,mat(0x344a52),0,3.4,-1.22);
+for(const x of [-1.5,1.5])box(fridge,.12,6.0,2.25,mat(0xdde8e7),x,3.4,-.02);
+// Shelves.
+const shelfMat=mat(0xb7cbd0,.25,.12);for(const y of [1.65,3.05,4.45]){box(fridge,2.85,.09,2.05,shelfMat,0,y,-.02);box(fridge,2.85,.055,.08,steel,0,y+.08,.99)}
+// Drawers and door bins.
+for(const y of [.55,1.02]){box(fridge,2.75,.42,1.7,mat(0xaab9ba,.3),0,y,-.02);box(fridge,2.5,.05,.06,steel,0,y+.12,.86)}
+// Food props, bottles, cartons.
+for(const [x,y,z,c] of [[-.9,1.95,.05,foodRed],[.0,1.95,.05,foodGreen],[.9,1.95,.05,foodYellow],[-.95,3.35,.05,foodYellow],[.05,3.35,.05,foodRed],[.95,3.35,.05,foodGreen]]){cyl(fridge,.19,.19,.48,c,x,y+.27,z,18);cyl(fridge,.075,.075,.09,steel,x,y+.55,z,14)}
+for(const [x,y,z,c] of [[-.95,4.8,.05,mat(0xe9e5d9)],[0,4.8,.05,mat(0xe2c5a1)],[.95,4.8,.05,mat(0xc6d8e4)]]){box(fridge,.48,.62,.48,c,x,y,z);box(fridge,.35,.08,.03,mat(0x73958c),x,y+.12,z+.25)}
+for(const x of [-1.05,0,1.05]){cyl(fridge,.12,.12,.95,mat(0xdce7e7),x,5.55,.18,18);cyl(fridge,.13,.13,.08,foodGreen,x,6.04,.18,18)}
+// Door, handle and interior door racks.
+const door=new THREE.Group();fridge.add(door);box(door,3.5,6.5,.28,white,0,3.35,1.42);box(door,3.25,6.22,.08,edge,0,3.35,1.59);
+for(const y of [1.15,2.45,3.75,5.05]){box(door,2.85,.12,.52,white,0,y,1.82);box(door,2.75,.06,.08,steel,0,y+.15,2.06)}
+box(door,.12,2.25,.12,steel,1.35,3.45,1.78);
+const doorClosedPos=door.position.clone();door.position.set(0,0,0);
+const doorClosedRot=0;
+// Rear technical compartment and condenser coils.
+const rear=new THREE.Group();scene.add(rear);rear.position.set(0,0,-1.42);
+box(rear,2.9,1.15,.38,dark,0,.68,-.2);const compressor=cyl(rear,.56,.56,.85,steel,0,.7,-.5,32);compressor.rotation.z=Math.PI/2;
+for(let i=0;i<9;i++){const y=.35+i*.14;box(rear,2.5,.055,.08,steel,0,y,-.78)}
+const coilMat=mat(0xc66f38,.35,.65);const coilPts=[];for(let i=0;i<=70;i++){const t=i/70;const x=-1.2+2.4*t;const y=1.55+.18*Math.sin(t*Math.PI*14);coilPts.push([x,y,-.82])}tube(rear,coilPts,.045,coilMat);
+const pipeBlue=mat(0x48bde8,.25,.45),pipeHot=mat(0xe78648,.28,.45);
+const coldCurve=tube(fridge,[[-1.38,1.35,-1.28],[-1.38,2.0,-1.28],[-1.38,4.8,-1.28],[-.9,5.55,-1.28],[.8,5.55,-1.28],[1.38,4.8,-1.28],[1.38,2.0,-1.28],[1.38,1.35,-1.28]],.055,pipeBlue);
+const hotCurve=tube(rear,[[0,.7,-.65],[.9,.95,-.7],[1.2,1.4,-.8],[1.2,2.0,-.8],[0,2.0,-.8],[-1.2,2.0,-.8],[-1.2,1.5,-.8]],.06,pipeHot);
+// Flow markers.
+const markers=[];for(let i=0;i<9;i++){const a=sphere(fridge,.085,coldGlow,0,0,0);markers.push({mesh:a,t:i/9,curve:coldCurve,kind:'cold'})}
+const heatMarkers=[];for(let i=0;i<7;i++){const a=sphere(rear,.09,heatGlow,0,0,0);heatMarkers.push({mesh:a,t:i/7,curve:hotCurve,kind:'hot'})}
+const heatWaves=new THREE.Group();scene.add(heatWaves);for(let i=0;i<5;i++){const tor=new THREE.Mesh(new THREE.TorusGeometry(.32+i*.12,.025,6,36),heatGlow);tor.position.set(1.5,1.8+i*.35,-2.3);heatWaves.add(tor)}
+// Keep the door hidden in the rear/cutaway views, but retain a toggle for normal shots.
+let doorMode='closed',flowOn=true,cutawayOn=false;
+function setDoor(mode){doorMode=mode;door.visible=mode!=='cutaway';if(mode==='open'){door.position.set(2.25,0,1.25);door.rotation.y=-1.35}else{door.position.set(0,0,0);door.rotation.y=0}fridge.traverse(o=>{if(o.isMesh&&o!==cavity){if(o.userData.originalOpacity===undefined)o.userData.originalOpacity=o.material.opacity??1;if(mode==='cutaway'&&o.parent===fridge&&o.position.z>1.05){o.material.transparent=true;o.material.opacity=.18}else if(o.userData.originalOpacity!==undefined){o.material.opacity=o.userData.originalOpacity;o.material.transparent=o.userData.originalOpacity<1}}});document.querySelector('#closed').classList.toggle('active',mode==='closed');document.querySelector('#open').classList.toggle('active',mode==='open');document.querySelector('#cutaway').classList.toggle('active',mode==='cutaway');document.querySelector('#status').textContent=mode==='cutaway'?'Cutaway view':mode==='open'?'Door open':'Door closed'}
+function view(name){if(name==='hero'){yaw=.75;pitch=1.12;radius=17;target.set(0,3,0)}if(name==='front'){yaw=0;pitch=1.2;radius=11;target.set(0,3.1,.1)}if(name==='inside'){setDoor('open');yaw=0;pitch=1.24;radius=8.3;target.set(0,3.3,.7)}if(name==='rear'){setDoor('cutaway');yaw=Math.PI;pitch=1.12;radius=11;target.set(0,2.8,-.9)}cameraPlace();document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===name));document.querySelector('#status').textContent='Camera: '+name}
+document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>view(b.dataset.view));document.querySelector('#reset').onclick=()=>view('hero');
+document.querySelector('#closed').onclick=()=>setDoor('closed');document.querySelector('#open').onclick=()=>setDoor('open');document.querySelector('#cutaway').onclick=()=>setDoor('cutaway');
+function flow(show){flowOn=show;markers.forEach(o=>o.mesh.visible=show);heatMarkers.forEach(o=>o.mesh.visible=show);heatWaves.visible=show;document.querySelector('#flow').classList.toggle('active',show);document.querySelector('#hideFlow').classList.toggle('active',!show)}
+document.querySelector('#flow').onclick=()=>flow(true);document.querySelector('#hideFlow').onclick=()=>flow(false);
+function lighting(warm){key.intensity=warm?2.1:3;key.color.set(warm?0xffc08b:0xfff0dc);scene.background.set(warm?0x5d4c42:0x9bb9c2);scene.fog.color.copy(scene.background);document.querySelector('#day').classList.toggle('active',!warm);document.querySelector('#warm').classList.toggle('active',warm)}
+document.querySelector('#day').onclick=()=>lighting(false);document.querySelector('#warm').onclick=()=>lighting(true);
+function resize(){const w=host.clientWidth,h=host.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)}new ResizeObserver(resize).observe(host);resize();
+const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);const t=clock.getElapsedTime();if(flowOn){markers.forEach(o=>{const p=o.curve.getPointAt((o.t+t*.12)%1);o.mesh.position.copy(p)});heatMarkers.forEach(o=>{const p=o.curve.getPointAt((o.t+t*.1)%1);o.mesh.position.copy(p)});heatWaves.children.forEach((o,i)=>{o.scale.setScalar(1+.09*Math.sin(t*2+i));o.material.opacity=.6+.35*Math.sin(t*2+i)})}renderer.render(scene,camera)}animate();
+</script></body></html>
